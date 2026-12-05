@@ -130,14 +130,20 @@ export const radius = {
 } as const;
 
 export const fontFamilies = {
+  display: Platform.select({
+    web: '"Fraunces", "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", Georgia, serif',
+    ios: 'Georgia',
+    android: 'serif',
+    default: 'serif',
+  }),
   sans: Platform.select({
-    web: '"Inter", "Noto Sans Devanagari", "Noto Sans Gujarati", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    web: '"Plus Jakarta Sans", "Inter", "Noto Sans Devanagari", "Noto Sans Gujarati", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     ios: 'System',
     android: 'Roboto',
     default: 'System',
   }),
   mono: Platform.select({
-    web: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+    web: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     ios: 'Menlo',
     android: 'monospace',
     default: 'monospace',
@@ -148,16 +154,18 @@ export function getTypography(isIndicScript = false) {
   const lhScale = isIndicScript ? 1.15 : 1;
   return {
     display: {
-      fontSize: Platform.OS === 'web' ? 40 : 30,
-      lineHeight: Math.round((Platform.OS === 'web' ? 48 : 38) * lhScale),
-      fontWeight: '700' as const,
-      letterSpacing: isIndicScript ? 0 : -0.7,
+      fontFamily: isIndicScript ? fontFamilies.sans : fontFamilies.display,
+      fontSize: Platform.OS === 'web' ? 46 : 32,
+      lineHeight: Math.round((Platform.OS === 'web' ? 54 : 40) * lhScale),
+      fontWeight: '600' as const,
+      letterSpacing: isIndicScript ? 0 : -0.9,
     },
     h1: {
-      fontSize: 27,
-      lineHeight: Math.round(35 * lhScale),
-      fontWeight: '700' as const,
-      letterSpacing: isIndicScript ? 0 : -0.4,
+      fontFamily: isIndicScript ? fontFamilies.sans : fontFamilies.display,
+      fontSize: Platform.OS === 'web' ? 30 : 25,
+      lineHeight: Math.round((Platform.OS === 'web' ? 38 : 33) * lhScale),
+      fontWeight: '600' as const,
+      letterSpacing: isIndicScript ? 0 : -0.5,
     },
     h2: {
       fontSize: 21,

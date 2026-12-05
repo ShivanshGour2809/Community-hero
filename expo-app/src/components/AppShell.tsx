@@ -85,9 +85,18 @@ export function AppShell({
       style={[
         styles.navbar,
         {
-          backgroundColor: colors.navBg,
+          backgroundColor:
+            mode === 'dark' ? 'rgba(17, 27, 23, 0.92)' : 'rgba(255, 253, 249, 0.92)',
           borderBottomColor: colors.borderHairline,
         },
+        Platform.OS === 'web'
+          ? ({
+              position: 'sticky',
+              top: 0,
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+            } as unknown as object)
+          : undefined,
       ]}
     >
       <View style={styles.navInner}>
@@ -105,8 +114,16 @@ export function AppShell({
                   onPress={() => navigate(item.href)}
                   accessibilityRole="link"
                   style={[
-                    styles.navLinkPill,
-                    active ? { backgroundColor: colors.bgSurfaceTint } : undefined,
+                    styles.navLinkItem,
+                    active
+                      ? {
+                          borderBottomWidth: 2,
+                          borderBottomColor: colors.brandPrimary,
+                        }
+                      : {
+                          borderBottomWidth: 2,
+                          borderBottomColor: 'transparent',
+                        },
                   ]}
                 >
                   <Text
@@ -334,13 +351,12 @@ const styles = StyleSheet.create({
   navLinksRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 8,
     flexWrap: 'wrap',
   },
-  navLinkPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: radius.md,
+  navLinkItem: {
+    paddingHorizontal: 8,
+    paddingVertical: 10,
   },
   navRight: {
     flexDirection: 'row',

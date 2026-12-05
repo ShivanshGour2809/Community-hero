@@ -1,19 +1,25 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   ArrowRight,
   Compass,
+  Droplets,
+  Hammer,
+  Lightbulb,
   MapPin,
   Search,
   ShieldCheck,
+  Trash2,
+  Waves,
 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { AppShell } from '../../src/components/AppShell';
 import { CivicMap } from '../../src/components/CivicMap';
 import { complaintsToMarkers } from '../../src/components/mapHtml';
 import { CivicPanorama } from '../../src/components/CivicPanorama';
-import { NoticeBanner, StatusBadge } from '../../src/components/CivicBadges';
+import { CivicCommandShowcase } from '../../src/components/CivicCommandShowcase';
+import { NoticeBanner } from '../../src/components/CivicBadges';
 import { WorkflowStepper } from '../../src/components/WorkflowStepper';
 import { useAuth } from '../../src/context/AuthContext';
 import { useResponsiveWidth } from '../../src/hooks/useResponsiveWidth';
@@ -22,6 +28,14 @@ import { useTheme } from '../../src/theme/ThemeContext';
 import { fontFamilies, radius, spacing } from '../../src/theme/tokens';
 import { CivicComplaint, PublicStats } from '../../src/types/civic';
 
+const QUICK_CATEGORIES = [
+  { key: 'Roads', Icon: Hammer },
+  { key: 'Streetlights', Icon: Lightbulb },
+  { key: 'Garbage', Icon: Trash2 },
+  { key: 'Water', Icon: Droplets },
+  { key: 'Drainage', Icon: Waves },
+] as const;
+
 export default function HomeScreen() {
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
@@ -29,9 +43,11 @@ export default function HomeScreen() {
   const width = useResponsiveWidth(1200);
   const router = useRouter();
 
-  const isWide = width >= 900;
+  const isWide = width >= 920;
+  const isCompactPhone = width < 480;
   const [stats, setStats] = useState<PublicStats | null>(null);
   const [mapComplaints, setMapComplaints] = useState<CivicComplaint[]>([]);
+  const [mapFilter, setMapFilter] = useState<string>('All');
   const [ticketQuery, setTicketQuery] = useState('');
   const [loadError, setLoadError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -69,9 +85,22 @@ export default function HomeScreen() {
     router.push(`/track?id=${encodeURIComponent(clean)}`);
   };
 
-  const mapCenter = mapComplaints[0]
-    ? { lat: mapComplaints[0].latitude, lng: mapComplaints[0].longitude }
+  const visibleMapComplaints = useMemo(() => {
+    if (mapFilter === 'All') return mapComplaints;
+    return mapComplaints.filter((c) => c.category === mapFilter);
+  }, [mapComplaints, mapFilter]);
+
+  const mapCenter = visibleMapComplaints[0] || mapComplaints[0]
+    ? {
+        lat: (visibleMapComplaints[0] || mapComplaints[0]).latitude,
+        lng: (visibleMapComplaints[0] || mapComplaints[0]).longitude,
+      }
     : { lat: 22.7196, lng: 75.8577 };
+
+  const resolutionRate =
+    stats && stats.totalComplaints > 0
+      ? Math.round((stats.resolvedIssues / stats.totalComplaints) * 100)
+      : null;
 
   const citizenGuides = [
     { num: '01', title: t('home.citizenGuide1Title'), desc: t('home.citizenGuide1Desc') },
@@ -86,6 +115,8 @@ export default function HomeScreen() {
     { title: t('home.safeguard3Title'), desc: t('home.safeguard3Desc') },
   ];
 
+  const mapFilterOptions = ['All', 'Roads', 'Streetlights', 'Garbage', 'Water'] as const;
+
   return (
     <AppShell refreshing={refreshing} onRefresh={onRefresh}>
       <View style={styles.pageStack}>
@@ -93,13 +124,18 @@ export default function HomeScreen() {
           <NoticeBanner tone="warning" message={t('app.offlineBanner')} />
         ) : null}
 
-        {/* Asymmetric Civic Hero */}
+        {/* Editorial Asymmetric Civic Hero + Live Ward Command Deck */}
         <View style={[styles.heroGrid, isWide ? styles.rowSplit : styles.colStack]}>
-          <View style={[styles.heroCopy, isWide ? { flex: 1.1 } : undefined]}>
-            <Text style={[typography.display, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
+          <View style={[styles.heroCopy, isWide ? { flex: 1.12 } : undefined]}>
+            <Text accessibilityRole="header" style={[typography.display, { color: colors.textPrimary }]}>
               {t('home.heroTitle')}
             </Text>
-            <Text style={[typography.body, { color: colors.textSecondary, fontFamily: fontFamilies.sans }]}>
+            <Text
+              style={[
+                typography.body,
+                { color: colors.textSecondary, fontFamily: fontFamilies.sans, maxWidth: 560 },
+              ]}
+            >
               {t('home.heroSubtitle')}
             </Text>
 
@@ -133,6 +169,30 @@ export default function HomeScreen() {
               </Pressable>
             </View>
 
+            {/* Quick-Start Civic Category Launchpad */}
+            <View style={styles.quickCategoryWrap}>
+              <Text style={[typography.caption, { color: colors.textMuted, fontFamily: fontFamilies.sans }]}>
+                {t('showcase.quickReportLabel')}
+              </Text>
+              <View style={styles.quickCategoryRow}>
+                {QUICK_CATEGORIES.map(({ key, Icon }) => (
+                  <Pressable
+                    key={key}
+                    onPress={() => router.push(`/(tabs)/report?category=${encodeURIComponent(key)}`)}
+                    style={[
+                      styles.categoryChip,
+                      { backgroundColor: colors.bgSurface, borderColor: colors.borderHairline },
+                    ]}
+                  >
+                    <Icon size={14} color={colors.brandPrimary} />
+                    <Text style={[typography.caption, { color: colors.textPrimary, fontFamily: fontFamilies.sans, fontWeight: '600' }]}>
+                      {t(`categories.${key}`, { defaultValue: key })}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+
             {/* Direct Complaint ID Lookup Strip */}
             <View
               style={[
@@ -143,7 +203,7 @@ export default function HomeScreen() {
               <Text style={[typography.caption, { color: colors.textMuted, fontFamily: fontFamilies.sans }]}>
                 {t('home.trackPromptTitle')}
               </Text>
-              <View style={styles.lookupRow}>
+              <View style={[styles.lookupRow, isCompactPhone ? styles.lookupCol : undefined]}>
                 <TextInput
                   nativeID="hero-ticket-query"
                   value={ticketQuery}
@@ -153,6 +213,7 @@ export default function HomeScreen() {
                   placeholderTextColor={colors.textMuted}
                   style={[
                     styles.lookupInput,
+                    isCompactPhone ? { flex: undefined, width: '100%' } : undefined,
                     {
                       backgroundColor: colors.bgCanvas,
                       borderColor: colors.borderStrong,
@@ -174,7 +235,7 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          {/* Right: Live Map Proof Plate & Ledger */}
+          {/* Right: Live Ward Command Deck & Interactive Map Filter */}
           <View
             style={[
               styles.proofPlate,
@@ -182,20 +243,78 @@ export default function HomeScreen() {
               { backgroundColor: colors.bgSurface, borderColor: colors.borderHairline },
             ]}
           >
-            <View style={styles.plateHead}>
-              <Text style={[typography.h3, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
-                {t('home.liveLedgerTitle')}
-              </Text>
-              <Text style={[typography.caption, { color: colors.textMuted, fontFamily: fontFamilies.sans }]}>
-                {t('home.liveLedgerSubtitle')}
-              </Text>
+            <View style={styles.plateHeadRow}>
+              <View style={styles.plateHead}>
+                <View style={styles.liveHeadingRow}>
+                  <View
+                    style={[
+                      styles.liveDot,
+                      { backgroundColor: colors.brandPrimary },
+                      Platform.OS === 'web' ? ({ className: 'ch-live-dot' } as unknown as object) : undefined,
+                    ]}
+                  />
+                  <Text style={[typography.h3, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
+                    {t('home.liveLedgerTitle')}
+                  </Text>
+                </View>
+                <Text style={[typography.caption, { color: colors.textMuted, fontFamily: fontFamilies.sans }]}>
+                  {t('home.liveLedgerSubtitle')}
+                </Text>
+              </View>
+
+              {resolutionRate !== null ? (
+                <View
+                  style={[
+                    styles.rateBadge,
+                    { backgroundColor: colors.bgSurfaceTint, borderColor: colors.accentVerifiedBorder },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      typography.caption,
+                      { color: colors.brandPrimary, fontFamily: fontFamilies.mono, fontVariant: ['tabular-nums'], fontWeight: '700' },
+                    ]}
+                  >
+                    {resolutionRate}%
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+
+            {/* Interactive Map Layer Filter Pills */}
+            <View style={styles.mapFilterRow}>
+              {mapFilterOptions.map((cat) => {
+                const active = mapFilter === cat;
+                return (
+                  <Pressable
+                    key={cat}
+                    onPress={() => setMapFilter(cat)}
+                    style={[
+                      styles.mapFilterBtn,
+                      {
+                        backgroundColor: active ? colors.brandPrimary : colors.bgSurfaceMuted,
+                        borderColor: active ? colors.brandPrimary : colors.borderHairline,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        typography.caption,
+                        { color: active ? colors.brandPrimaryText : colors.textSecondary, fontFamily: fontFamilies.sans },
+                      ]}
+                    >
+                      {cat === 'All' ? t('showcase.filterAll') : t(`categories.${cat}`, { defaultValue: cat })}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
             <CivicMap
               centerLat={mapCenter.lat}
               centerLng={mapCenter.lng}
-              height={230}
-              markers={complaintsToMarkers(mapComplaints)}
+              height={240}
+              markers={complaintsToMarkers(visibleMapComplaints)}
               onSelectMarker={(id) => router.push(`/track?id=${encodeURIComponent(id)}`)}
             />
 
@@ -203,14 +322,19 @@ export default function HomeScreen() {
               <LedgerStat label={t('home.statTotal')} value={stats?.totalComplaints} tone={colors.textPrimary} />
               <LedgerStat label={t('home.statResolved')} value={stats?.resolvedIssues} tone={colors.brandPrimary} />
               <LedgerStat label={t('home.statActive')} value={stats?.activeComplaints} tone={colors.accentAction} />
+              <LedgerStat
+                label={t('showcase.statRate')}
+                value={resolutionRate !== null ? `${resolutionRate}%` : undefined}
+                tone={colors.brandSecondary}
+              />
             </View>
           </View>
         </View>
 
-        {/* Civic Street Illustration + 5-Stage Accountability Workflow */}
+        {/* Civic Street Panorama + Connected 5-Stage Accountability Workflow */}
         <View style={styles.sectionBlock}>
           <View style={styles.sectionHeader}>
-            <Text style={[typography.h1, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
+            <Text accessibilityRole="header" style={[typography.h1, { color: colors.textPrimary }]}>
               {t('home.howItWorksTitle')}
             </Text>
             <Text style={[typography.body, { color: colors.textSecondary, fontFamily: fontFamilies.sans }]}>
@@ -222,7 +346,10 @@ export default function HomeScreen() {
           <WorkflowStepper />
         </View>
 
-        {/* Asymmetric Resident Guide + Public Safeguards (Non-Repetitive Treatment) */}
+        {/* Signature Interactive Accountability Dossier & Live Dispatch */}
+        <CivicCommandShowcase complaints={mapComplaints} />
+
+        {/* Asymmetric Resident Guide + Public Safeguards & Role Matrix */}
         <View style={[styles.rowSplit, !isWide && styles.colStack]}>
           <View style={[styles.guideColumn, isWide ? { flex: 1.25 } : undefined]}>
             <Text style={[typography.h2, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
@@ -277,6 +404,34 @@ export default function HomeScreen() {
                 </View>
               ))}
             </View>
+
+            <View style={styles.roleLinksRow}>
+              <Pressable
+                onPress={() => router.push('/citizen')}
+                style={[styles.roleChip, { backgroundColor: colors.bgSurface, borderColor: colors.accentVerifiedBorder }]}
+              >
+                <Text style={[typography.caption, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
+                  {t('showcase.roleCitizens')}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push('/authority')}
+                style={[styles.roleChip, { backgroundColor: colors.bgSurface, borderColor: colors.accentVerifiedBorder }]}
+              >
+                <Text style={[typography.caption, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
+                  {t('showcase.roleOfficers')}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push('/worker')}
+                style={[styles.roleChip, { backgroundColor: colors.bgSurface, borderColor: colors.accentVerifiedBorder }]}
+              >
+                <Text style={[typography.caption, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
+                  {t('showcase.roleEngineers')}
+                </Text>
+              </Pressable>
+            </View>
+
             <Pressable
               onPress={() =>
                 router.push(
@@ -298,72 +453,6 @@ export default function HomeScreen() {
             </Pressable>
           </View>
         </View>
-
-        {/* Warm Sandstone Live Civic Reports Ledger */}
-        {mapComplaints.length > 0 ? (
-          <View
-            style={[
-              styles.sandstoneBand,
-              { backgroundColor: colors.bgSurfaceMuted, borderColor: colors.borderHairline },
-            ]}
-          >
-            <View style={styles.feedHead}>
-              <View style={{ flex: 1 }}>
-                <Text style={[typography.h2, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
-                  {t('home.recentMapTitle')}
-                </Text>
-                <Text style={[typography.bodyCompact, { color: colors.textSecondary, fontFamily: fontFamilies.sans }]}>
-                  {t('home.recentMapSubtitle')}
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => router.push('/(tabs)/map')}
-                style={[styles.secondaryBtn, { backgroundColor: colors.bgSurface, borderColor: colors.borderStrong }]}
-              >
-                <Text style={[typography.label, { color: colors.brandPrimary, fontFamily: fontFamilies.sans }]}>
-                  {t('app.viewAll')}
-                </Text>
-              </Pressable>
-            </View>
-
-            <View style={[styles.ledgerTable, { backgroundColor: colors.bgSurface, borderColor: colors.borderHairline }]}>
-              {mapComplaints.slice(0, 4).map((item, idx) => (
-                <Pressable
-                  key={item.complaintId}
-                  onPress={() => router.push(`/track?id=${encodeURIComponent(item.complaintId)}`)}
-                  style={[
-                    styles.ledgerRow,
-                    idx < Math.min(3, mapComplaints.length - 1)
-                      ? { borderBottomColor: colors.borderHairline, borderBottomWidth: 1 }
-                      : undefined,
-                  ]}
-                >
-                  <View style={styles.rowLeft}>
-                    <Text
-                      style={[
-                        typography.label,
-                        { color: colors.brandPrimary, fontFamily: fontFamilies.mono, fontVariant: ['tabular-nums'] },
-                      ]}
-                    >
-                      {item.complaintId}
-                    </Text>
-                    <Text style={[typography.bodyCompact, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]} numberOfLines={1}>
-                      {item.description}
-                    </Text>
-                    <Text style={[typography.caption, { color: colors.textMuted, fontFamily: fontFamilies.sans }]} numberOfLines={1}>
-                      {t(`categories.${item.category}`, { defaultValue: item.category })} ·{' '}
-                      {item.address || `${item.latitude.toFixed(4)}, ${item.longitude.toFixed(4)}`}
-                    </Text>
-                  </View>
-                  <View style={styles.rowRight}>
-                    <StatusBadge status={item.status} />
-                    <ArrowRight size={15} color={colors.textMuted} />
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        ) : null}
 
         {/* Final Civic Action Strip */}
         <View
@@ -404,7 +493,15 @@ export default function HomeScreen() {
   );
 }
 
-function LedgerStat({ label, value, tone }: { label: string; value?: number; tone: string }) {
+function LedgerStat({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value?: number | string;
+  tone: string;
+}) {
   const { colors, typography } = useTheme();
   return (
     <View style={styles.ledgerCell}>
@@ -413,11 +510,11 @@ function LedgerStat({ label, value, tone }: { label: string; value?: number; ton
       </Text>
       <Text
         style={[
-          typography.h1,
-          { color: tone, fontFamily: fontFamilies.sans, fontVariant: ['tabular-nums'] },
+          typography.h2,
+          { color: tone, fontFamily: fontFamilies.mono, fontVariant: ['tabular-nums'] },
         ]}
       >
-        {typeof value === 'number' ? value : '—'}
+        {value !== undefined && value !== null ? value : '—'}
       </Text>
     </View>
   );
@@ -449,6 +546,23 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
   },
+  quickCategoryWrap: {
+    gap: 8,
+  },
+  quickCategoryRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  categoryChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 11,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+  },
   lookupBar: {
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -456,6 +570,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   lookupRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  lookupCol: { flexDirection: 'column', alignItems: 'stretch' },
   lookupInput: {
     flex: 1,
     minWidth: 180,
@@ -464,7 +579,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingHorizontal: 12,
     fontSize: 14,
-    fontFamily: fontFamilies.sans,
+    fontFamily: fontFamilies.mono,
   },
   lookupBtn: {
     flexDirection: 'row',
@@ -481,7 +596,40 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
-  plateHead: { gap: 2 },
+  plateHeadRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  plateHead: { flex: 1, gap: 2 },
+  liveHeadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 99,
+  },
+  rateBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+  },
+  mapFilterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  mapFilterBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+  },
   ledgerStrip: {
     borderTopWidth: 1,
     paddingTop: spacing.md,
@@ -491,7 +639,7 @@ const styles = StyleSheet.create({
   },
   ledgerCell: {
     flex: 1,
-    minWidth: 96,
+    minWidth: 78,
     gap: 2,
   },
   sectionBlock: { gap: spacing.lg },
@@ -519,6 +667,17 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     borderBottomWidth: 1,
   },
+  roleLinksRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  roleChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+  },
   safeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -528,34 +687,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
   },
-  sandstoneBand: {
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    padding: spacing.xl,
-    gap: spacing.lg,
-  },
-  feedHead: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  ledgerTable: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  ledgerRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    padding: spacing.lg,
-  },
-  rowLeft: { flex: 1, minWidth: 220, gap: 4 },
-  rowRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   finalBanner: {
     borderRadius: radius.xl,
     padding: spacing.xxl,

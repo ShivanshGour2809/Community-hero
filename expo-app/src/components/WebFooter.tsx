@@ -55,7 +55,7 @@ export function WebFooter() {
             </View>
           </View>
 
-          <View style={styles.linkCol}>
+          <View style={[styles.linkCol, isWide ? styles.linkColWide : undefined]}>
             <Text style={[typography.label, styles.colHeading, { color: colors.footerText }]}>
               {t('footer.productCol')}
             </Text>
@@ -66,7 +66,7 @@ export function WebFooter() {
             <FooterLink label={t('nav.map')} onPress={() => go('/(tabs)/map')} muted={colors.footerMuted} />
           </View>
 
-          <View style={styles.linkCol}>
+          <View style={[styles.linkCol, isWide ? styles.linkColWide : undefined]}>
             <Text style={[typography.label, styles.colHeading, { color: colors.footerText }]}>
               {t('footer.companyCol')}
             </Text>
@@ -76,7 +76,7 @@ export function WebFooter() {
             <FooterLink label={t('footer.feedback')} onPress={() => go('/feedback')} muted={colors.footerMuted} />
           </View>
 
-          <View style={styles.linkCol}>
+          <View style={[styles.linkCol, isWide ? styles.linkColWide : undefined]}>
             <Text style={[typography.label, styles.colHeading, { color: colors.footerText }]}>
               {t('footer.supportCol')}
             </Text>
@@ -91,17 +91,19 @@ export function WebFooter() {
         </View>
 
         <View style={[styles.bottomBar, { borderTopColor: 'rgba(148, 163, 184, 0.2)' }]}>
-          <Text style={[typography.caption, { color: colors.footerMuted, fontFamily: fontFamilies.sans }]}>
+          <Text style={[typography.caption, { color: colors.footerMuted, fontFamily: fontFamilies.sans, flexShrink: 1 }]}>
             © {new Date().getFullYear()} {t('footer.copyright')}
           </Text>
           <View style={styles.socialRow}>
-            {ORGANIZATION_CONFIG.socialLinks.map((s) => (
-              <View key={s.key} style={styles.socialChip}>
-                <Text style={[typography.caption, { color: colors.footerMuted, fontFamily: fontFamilies.sans }]}>
-                  {s.label}: {s.handle}
-                </Text>
-              </View>
-            ))}
+            {ORGANIZATION_CONFIG.socialLinks
+              .filter((s) => !s.isPlaceholder)
+              .map((s) => (
+                <View key={s.key} style={styles.socialChip}>
+                  <Text style={[typography.caption, { color: colors.footerMuted, fontFamily: fontFamilies.sans }]}>
+                    {s.label}: {s.handle}
+                  </Text>
+                </View>
+              ))}
           </View>
         </View>
       </View>
@@ -131,7 +133,8 @@ const styles = StyleSheet.create({
   outer: {
     borderTopWidth: 1,
     marginTop: spacing.section,
-    paddingVertical: spacing.xxxl,
+    paddingTop: spacing.xxxl,
+    paddingBottom: 80,
     paddingHorizontal: spacing.lg,
   },
   inner: {
@@ -163,8 +166,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   linkCol: {
-    flex: 1,
     gap: 8,
+  },
+  linkColWide: {
+    flex: 1,
   },
   colHeading: {
     marginBottom: 4,
@@ -177,6 +182,7 @@ const styles = StyleSheet.create({
   bottomBar: {
     borderTopWidth: 1,
     paddingTop: spacing.lg,
+    width: '100%',
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
@@ -186,6 +192,7 @@ const styles = StyleSheet.create({
   socialRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    maxWidth: '100%',
     gap: 8,
   },
   socialChip: {

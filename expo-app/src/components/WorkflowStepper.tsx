@@ -89,17 +89,19 @@ export function WorkflowStepper() {
               ]}
             >
               <View style={styles.stageTop}>
-                <View style={[styles.iconCircle, { backgroundColor: stage.tint }]}>
+                <View style={[styles.iconCircle, { backgroundColor: stage.tint, borderColor: colors.borderHairline }]}>
                   <Icon size={18} color={stage.accent} />
                 </View>
-                <Text
-                  style={[
-                    typography.caption,
-                    { color: colors.textMuted, fontFamily: fontFamilies.mono, fontVariant: ['tabular-nums'] },
-                  ]}
-                >
-                  {stage.num}
-                </Text>
+                <View style={[styles.numChip, { backgroundColor: colors.bgSurfaceMuted }]}>
+                  <Text
+                    style={[
+                      typography.caption,
+                      { color: colors.textSecondary, fontFamily: fontFamilies.mono, fontVariant: ['tabular-nums'] },
+                    ]}
+                  >
+                    {stage.num}
+                  </Text>
+                </View>
               </View>
 
               <View style={{ flex: 1, gap: 4 }}>
@@ -128,7 +130,7 @@ export function WorkflowStepper() {
 
             {showConnector && isHorizontal ? (
               <View style={styles.connectorWrap}>
-                <ArrowRight size={16} color={colors.textMuted} />
+                <ArrowRight size={15} color={colors.textMuted} />
               </View>
             ) : null}
           </React.Fragment>
@@ -170,12 +172,23 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: radius.md,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  numChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
   },
   connectorWrap: {
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 2,
+    gap: 2,
+  },
+  connectorLine: {
+    width: 10,
+    height: 1,
   },
 });

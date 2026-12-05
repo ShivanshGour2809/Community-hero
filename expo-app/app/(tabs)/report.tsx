@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Camera, Cpu, GitMerge, ImagePlus, LocateFixed, Send } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { AppShell } from '../../src/components/AppShell';
@@ -20,9 +20,24 @@ export default function ReportIssueScreen() {
   const { colors, typography } = useTheme();
   const { user } = useAuth();
   const router = useRouter();
+  const { category: initialCategoryParam } = useLocalSearchParams<{ category?: string }>();
 
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState<string>('Roads');
+  const [category, setCategory] = useState<string>(
+    initialCategoryParam &&
+      (COMPLAINT_CATEGORIES as readonly string[]).includes(initialCategoryParam)
+      ? initialCategoryParam
+      : 'Roads'
+  );
+
+  useEffect(() => {
+    if (
+      initialCategoryParam &&
+      (COMPLAINT_CATEGORIES as readonly string[]).includes(initialCategoryParam)
+    ) {
+      setCategory(initialCategoryParam);
+    }
+  }, [initialCategoryParam]);
   const [address, setAddress] = useState('');
   const [latStr, setLatStr] = useState('22.7196');
   const [lngStr, setLngStr] = useState('75.8577');

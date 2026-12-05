@@ -73,9 +73,55 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Gujarati:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
+        <style id="ch-web-polish">{`
+          ::selection {
+            background: #D8ECE2;
+            color: #0E4230;
+          }
+          :focus-visible {
+            outline: 2px solid #165B43;
+            outline-offset: 2px;
+            border-radius: 6px;
+          }
+          * {
+            scrollbar-width: thin;
+            scrollbar-color: #C5BEB0 transparent;
+          }
+          *::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+          }
+          *::-webkit-scrollbar-track {
+            background: transparent;
+          }
+          *::-webkit-scrollbar-thumb {
+            background-color: #C5BEB0;
+            border-radius: 999px;
+          }
+          *::-webkit-scrollbar-thumb:hover {
+            background-color: #9A9384;
+          }
+          [role="button"], [role="link"] {
+            transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, border-color 150ms ease, box-shadow 180ms ease;
+          }
+          [role="button"]:hover {
+            opacity: 0.96;
+          }
+          @keyframes chLivePulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(1.22); }
+          }
+          .ch-live-dot {
+            animation: chLivePulse 2.2s ease-in-out infinite;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .ch-live-dot { animation: none !important; }
+            [role="button"], [role="link"] { transition: none !important; }
+          }
+        `}</style>
         <ScrollViewStyleReset />
         {headNodes}
       </head>

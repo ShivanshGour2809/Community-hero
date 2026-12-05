@@ -52,9 +52,9 @@ export const ORGANIZATION_CONFIG = {
     {
       key: 'github',
       label: 'GitHub',
-      handle: '[Official GitHub Repository]',
-      url: '',
-      isPlaceholder: true,
+      handle: 'ShivanshGour2809/Community-hero',
+      url: 'https://github.com/ShivanshGour2809/Community-hero',
+      isPlaceholder: false,
     },
     {
       key: 'x',
