@@ -1033,14 +1033,20 @@ def seed_demo_data(user: dict = Depends(require_authority)):
 
 # ---------------- Static Files & Frontend Pages ----------------
 
-app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
-app.mount("/css", StaticFiles(directory=str(FRONTEND_DIR / "css")), name="css")
-app.mount("/js", StaticFiles(directory=str(FRONTEND_DIR / "js")), name="js")
+if UPLOAD_DIR.is_dir():
+    app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
+if (FRONTEND_DIR / "css").is_dir():
+    app.mount("/css", StaticFiles(directory=str(FRONTEND_DIR / "css")), name="css")
+if (FRONTEND_DIR / "js").is_dir():
+    app.mount("/js", StaticFiles(directory=str(FRONTEND_DIR / "js")), name="js")
 
 
 @app.get("/")
 def serve_index():
-    return FileResponse(str(FRONTEND_DIR / "index.html"))
+    index_path = FRONTEND_DIR / "index.html"
+    if index_path.is_file():
+        return FileResponse(str(index_path))
+    return {"service": "community-hero-api", "status": "ok"}
 
 
 @app.get("/{page_name}.html")
