@@ -20,9 +20,12 @@ export default function ReportIssueScreen() {
   const { colors, typography } = useTheme();
   const { user } = useAuth();
   const router = useRouter();
-  const { category: initialCategoryParam } = useLocalSearchParams<{ category?: string }>();
+  const { category: initialCategoryParam, description: initialDescParam } =
+    useLocalSearchParams<{ category?: string; description?: string }>();
 
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(
+    typeof initialDescParam === 'string' ? initialDescParam : ''
+  );
   const [category, setCategory] = useState<string>(
     initialCategoryParam &&
       (COMPLAINT_CATEGORIES as readonly string[]).includes(initialCategoryParam)
@@ -37,7 +40,10 @@ export default function ReportIssueScreen() {
     ) {
       setCategory(initialCategoryParam);
     }
-  }, [initialCategoryParam]);
+    if (typeof initialDescParam === 'string' && initialDescParam.trim()) {
+      setDescription(initialDescParam);
+    }
+  }, [initialCategoryParam, initialDescParam]);
   const [address, setAddress] = useState('');
   const [latStr, setLatStr] = useState('22.7196');
   const [lngStr, setLngStr] = useState('75.8577');

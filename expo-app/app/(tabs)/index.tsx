@@ -3,15 +3,12 @@ import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { useRouter } from 'expo-router';
 import {
   ArrowRight,
+  ArrowUpRight,
   Compass,
-  Droplets,
-  Hammer,
-  Lightbulb,
   MapPin,
   Search,
   ShieldCheck,
-  Trash2,
-  Waves,
+  Sparkles,
 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { AppShell } from '../../src/components/AppShell';
@@ -19,6 +16,8 @@ import { CivicMap } from '../../src/components/CivicMap';
 import { complaintsToMarkers } from '../../src/components/mapHtml';
 import { CivicPanorama } from '../../src/components/CivicPanorama';
 import { CivicCommandShowcase } from '../../src/components/CivicCommandShowcase';
+import { CivicDispatchConsole } from '../../src/components/CivicDispatchConsole';
+import { FounderShowcaseBand } from '../../src/components/FounderShowcaseBand';
 import { NoticeBanner } from '../../src/components/CivicBadges';
 import { WorkflowStepper } from '../../src/components/WorkflowStepper';
 import { useAuth } from '../../src/context/AuthContext';
@@ -27,14 +26,6 @@ import { civicService } from '../../src/services/civicService';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { fontFamilies, radius, spacing } from '../../src/theme/tokens';
 import { CivicComplaint, PublicStats } from '../../src/types/civic';
-
-const QUICK_CATEGORIES = [
-  { key: 'Roads', Icon: Hammer },
-  { key: 'Streetlights', Icon: Lightbulb },
-  { key: 'Garbage', Icon: Trash2 },
-  { key: 'Water', Icon: Droplets },
-  { key: 'Drainage', Icon: Waves },
-] as const;
 
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -48,6 +39,7 @@ export default function HomeScreen() {
   const [stats, setStats] = useState<PublicStats | null>(null);
   const [mapComplaints, setMapComplaints] = useState<CivicComplaint[]>([]);
   const [mapFilter, setMapFilter] = useState<string>('All');
+  const [problemQuery, setProblemQuery] = useState('');
   const [ticketQuery, setTicketQuery] = useState('');
   const [loadError, setLoadError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -76,6 +68,15 @@ export default function HomeScreen() {
     setRefreshing(false);
   };
 
+  const handleReportSubmit = (overrideText?: string) => {
+    const clean = (overrideText ?? problemQuery).trim();
+    if (!clean) {
+      router.push('/(tabs)/report');
+      return;
+    }
+    router.push(`/(tabs)/report?description=${encodeURIComponent(clean)}`);
+  };
+
   const handleTrackSearch = () => {
     const clean = ticketQuery.trim();
     if (!clean) {
@@ -102,6 +103,13 @@ export default function HomeScreen() {
       ? Math.round((stats.resolvedIssues / stats.totalComplaints) * 100)
       : null;
 
+  const tryPrompts = [
+    t('console.try1'),
+    t('console.try2'),
+    t('console.try3'),
+    t('console.try4'),
+  ];
+
   const citizenGuides = [
     { num: '01', title: t('home.citizenGuide1Title'), desc: t('home.citizenGuide1Desc') },
     { num: '02', title: t('home.citizenGuide2Title'), desc: t('home.citizenGuide2Desc') },
@@ -118,22 +126,36 @@ export default function HomeScreen() {
   const mapFilterOptions = ['All', 'Roads', 'Streetlights', 'Garbage', 'Water'] as const;
 
   return (
-    <AppShell refreshing={refreshing} onRefresh={onRefresh}>
+    <AppShell
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      showGridBackground
+      beforeFooter={<FounderShowcaseBand />}
+    >
       <View style={styles.pageStack}>
         {loadError ? (
           <NoticeBanner tone="warning" message={t('app.offlineBanner')} />
         ) : null}
 
-        {/* Editorial Asymmetric Civic Hero + Live Ward Command Deck */}
+        {/* Asymmetric Grid Hero + Dark Running Civic Console */}
         <View style={[styles.heroGrid, isWide ? styles.rowSplit : styles.colStack]}>
-          <View style={[styles.heroCopy, isWide ? { flex: 1.12 } : undefined]}>
-            <Text accessibilityRole="header" style={[typography.display, { color: colors.textPrimary }]}>
-              {t('home.heroTitle')}
-            </Text>
+          <View style={[styles.heroCopy, isWide ? { flex: 1.08 } : undefined]}>
+            <View style={styles.headlineStack}>
+              <Text accessibilityRole="header" style={[typography.display, { color: colors.textPrimary }]}>
+                {t('home.heroTitle')}
+              </Text>
+              <View style={styles.accentHeadingWrap}>
+                <Text style={[typography.display, { color: colors.brandPrimary }]}>
+                  {t('console.heroAccent')}
+                </Text>
+                <View style={[styles.accentUnderline, { backgroundColor: colors.brandPrimary }]} />
+              </View>
+            </View>
+
             <Text
               style={[
                 typography.body,
-                { color: colors.textSecondary, fontFamily: fontFamilies.sans, maxWidth: 560 },
+                { color: colors.textSecondary, fontFamily: fontFamilies.sans, maxWidth: 550 },
               ]}
             >
               {t('home.heroSubtitle')}
@@ -144,75 +166,63 @@ export default function HomeScreen() {
                 onPress={() => router.push('/(tabs)/report')}
                 accessibilityRole="button"
                 style={({ pressed }) => [
-                  styles.primaryBtn,
-                  { backgroundColor: pressed ? colors.brandPrimaryPressed : colors.brandPrimary },
+                  styles.pillPrimaryBtn,
+                  { backgroundColor: pressed ? colors.brandPrimaryPressed : colors.textPrimary },
                 ]}
               >
-                <MapPin size={17} color={colors.brandPrimaryText} />
-                <Text style={[typography.label, { color: colors.brandPrimaryText, fontFamily: fontFamilies.sans }]}>
+                <MapPin size={16} color={colors.bgSurface} />
+                <Text style={[typography.label, { color: colors.bgSurface, fontFamily: fontFamilies.sans }]}>
                   {t('home.primaryCta')}
                 </Text>
+                <ArrowRight size={15} color={colors.bgSurface} />
               </Pressable>
 
               <Pressable
-                onPress={() => router.push('/(tabs)/map')}
+                onPress={() => router.push('/track')}
                 accessibilityRole="button"
                 style={[
-                  styles.secondaryBtn,
+                  styles.pillSecondaryBtn,
                   { backgroundColor: colors.bgSurface, borderColor: colors.borderStrong },
                 ]}
               >
-                <Compass size={16} color={colors.brandSecondary} />
                 <Text style={[typography.label, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
-                  {t('home.secondaryCta')}
+                  {t('nav.track')}
                 </Text>
+                <ArrowUpRight size={15} color={colors.brandSecondary} />
               </Pressable>
             </View>
 
-            {/* Quick-Start Civic Category Launchpad */}
-            <View style={styles.quickCategoryWrap}>
-              <Text style={[typography.caption, { color: colors.textMuted, fontFamily: fontFamilies.sans }]}>
-                {t('showcase.quickReportLabel')}
-              </Text>
-              <View style={styles.quickCategoryRow}>
-                {QUICK_CATEGORIES.map(({ key, Icon }) => (
-                  <Pressable
-                    key={key}
-                    onPress={() => router.push(`/(tabs)/report?category=${encodeURIComponent(key)}`)}
-                    style={[
-                      styles.categoryChip,
-                      { backgroundColor: colors.bgSurface, borderColor: colors.borderHairline },
-                    ]}
-                  >
-                    <Icon size={14} color={colors.brandPrimary} />
-                    <Text style={[typography.caption, { color: colors.textPrimary, fontFamily: fontFamilies.sans, fontWeight: '600' }]}>
-                      {t(`categories.${key}`, { defaultValue: key })}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-
-            {/* Direct Complaint ID Lookup Strip */}
+            {/* Interactive Civic Issue Launch Card */}
             <View
               style={[
-                styles.lookupBar,
+                styles.problemCard,
                 { backgroundColor: colors.bgSurface, borderColor: colors.borderHairline },
               ]}
             >
-              <Text style={[typography.caption, { color: colors.textMuted, fontFamily: fontFamilies.sans }]}>
-                {t('home.trackPromptTitle')}
-              </Text>
+              <View style={styles.problemHead}>
+                <Text
+                  style={[
+                    typography.caption,
+                    { color: colors.textMuted, fontFamily: fontFamilies.mono, letterSpacing: 0.5 },
+                  ]}
+                >
+                  {t('console.problemLabel')}
+                </Text>
+                <Text style={[typography.caption, { color: colors.textMuted, fontFamily: fontFamilies.sans }]}>
+                  EN / हिन्दी / Hinglish
+                </Text>
+              </View>
+
               <View style={[styles.lookupRow, isCompactPhone ? styles.lookupCol : undefined]}>
                 <TextInput
-                  nativeID="hero-ticket-query"
-                  value={ticketQuery}
-                  onChangeText={setTicketQuery}
-                  onSubmitEditing={handleTrackSearch}
-                  placeholder={t('home.trackPromptPlaceholder')}
+                  nativeID="hero-problem-input"
+                  value={problemQuery}
+                  onChangeText={setProblemQuery}
+                  onSubmitEditing={() => handleReportSubmit()}
+                  placeholder={t('console.problemPlaceholder')}
                   placeholderTextColor={colors.textMuted}
                   style={[
-                    styles.lookupInput,
+                    styles.problemInput,
                     isCompactPhone ? { flex: undefined, width: '100%' } : undefined,
                     {
                       backgroundColor: colors.bgCanvas,
@@ -222,112 +232,181 @@ export default function HomeScreen() {
                   ]}
                 />
                 <Pressable
-                  onPress={handleTrackSearch}
+                  onPress={() => handleReportSubmit()}
                   accessibilityRole="button"
-                  style={[styles.lookupBtn, { backgroundColor: colors.brandSecondary }]}
+                  style={({ pressed }) => [
+                    styles.analyzeBtn,
+                    { backgroundColor: pressed ? colors.brandPrimaryPressed : colors.brandPrimary },
+                  ]}
                 >
-                  <Search size={15} color="#FFFDF9" />
+                  <Sparkles size={15} color="#FFFDF9" />
                   <Text style={[typography.label, { color: '#FFFDF9', fontFamily: fontFamilies.sans }]}>
-                    {t('home.trackPromptBtn')}
+                    {t('console.analyzeCta')}
                   </Text>
                 </Pressable>
+              </View>
+
+              <View style={styles.tryRow}>
+                <Text
+                  style={[
+                    typography.caption,
+                    { color: colors.textMuted, fontFamily: fontFamilies.mono, marginTop: 4 },
+                  ]}
+                >
+                  {t('console.tryLabel')}
+                </Text>
+                <View style={styles.tryChipsWrap}>
+                  {tryPrompts.map((prompt) => (
+                    <Pressable
+                      key={prompt}
+                      onPress={() => {
+                        setProblemQuery(prompt);
+                        handleReportSubmit(prompt);
+                      }}
+                      style={[
+                        styles.tryChip,
+                        { backgroundColor: colors.bgCanvas, borderColor: colors.borderHairline },
+                      ]}
+                    >
+                      <Text
+                        style={[typography.caption, { color: colors.textSecondary, fontFamily: fontFamilies.sans }]}
+                        numberOfLines={1}
+                      >
+                        {prompt}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
               </View>
             </View>
           </View>
 
-          {/* Right: Live Ward Command Deck & Interactive Map Filter */}
-          <View
-            style={[
-              styles.proofPlate,
-              isWide ? { flex: 1 } : undefined,
-              { backgroundColor: colors.bgSurface, borderColor: colors.borderHairline },
-            ]}
-          >
-            <View style={styles.plateHeadRow}>
-              <View style={styles.plateHead}>
-                <View style={styles.liveHeadingRow}>
-                  <View
-                    style={[
-                      styles.liveDot,
-                      { backgroundColor: colors.brandPrimary },
-                      Platform.OS === 'web' ? ({ className: 'ch-live-dot' } as unknown as object) : undefined,
-                    ]}
-                  />
-                  <Text style={[typography.h3, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
-                    {t('home.liveLedgerTitle')}
-                  </Text>
-                </View>
-                <Text style={[typography.caption, { color: colors.textMuted, fontFamily: fontFamilies.sans }]}>
-                  {t('home.liveLedgerSubtitle')}
-                </Text>
-              </View>
+          {/* Right Column: Dark Running Civic Dispatch Console */}
+          <View style={isWide ? { flex: 0.96 } : undefined}>
+            <CivicDispatchConsole complaints={mapComplaints} stats={stats} />
+          </View>
+        </View>
 
-              {resolutionRate !== null ? (
+        {/* Live Ward Map + Public Ledger & Quick Complaint Lookup */}
+        <View
+          style={[
+            styles.proofPlate,
+            { backgroundColor: colors.bgSurface, borderColor: colors.borderHairline },
+          ]}
+        >
+          <View style={[styles.mapHeaderSplit, !isWide && styles.colStack]}>
+            <View style={styles.plateHead}>
+              <View style={styles.liveHeadingRow}>
                 <View
                   style={[
-                    styles.rateBadge,
-                    { backgroundColor: colors.bgSurfaceTint, borderColor: colors.accentVerifiedBorder },
+                    styles.liveDot,
+                    { backgroundColor: colors.brandPrimary },
+                    Platform.OS === 'web' ? ({ className: 'ch-live-dot' } as unknown as object) : undefined,
                   ]}
-                >
-                  <Text
+                />
+                <Text accessibilityRole="header" style={[typography.h2, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
+                  {t('home.liveLedgerTitle')}
+                </Text>
+                {resolutionRate !== null ? (
+                  <View
                     style={[
-                      typography.caption,
-                      { color: colors.brandPrimary, fontFamily: fontFamilies.mono, fontVariant: ['tabular-nums'], fontWeight: '700' },
-                    ]}
-                  >
-                    {resolutionRate}%
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-
-            {/* Interactive Map Layer Filter Pills */}
-            <View style={styles.mapFilterRow}>
-              {mapFilterOptions.map((cat) => {
-                const active = mapFilter === cat;
-                return (
-                  <Pressable
-                    key={cat}
-                    onPress={() => setMapFilter(cat)}
-                    style={[
-                      styles.mapFilterBtn,
-                      {
-                        backgroundColor: active ? colors.brandPrimary : colors.bgSurfaceMuted,
-                        borderColor: active ? colors.brandPrimary : colors.borderHairline,
-                      },
+                      styles.rateBadge,
+                      { backgroundColor: colors.bgSurfaceTint, borderColor: colors.accentVerifiedBorder },
                     ]}
                   >
                     <Text
                       style={[
                         typography.caption,
-                        { color: active ? colors.brandPrimaryText : colors.textSecondary, fontFamily: fontFamilies.sans },
+                        { color: colors.brandPrimary, fontFamily: fontFamilies.mono, fontVariant: ['tabular-nums'], fontWeight: '700' },
                       ]}
                     >
-                      {cat === 'All' ? t('showcase.filterAll') : t(`categories.${cat}`, { defaultValue: cat })}
+                      {resolutionRate}%
                     </Text>
-                  </Pressable>
-                );
-              })}
+                  </View>
+                ) : null}
+              </View>
+              <Text style={[typography.caption, { color: colors.textMuted, fontFamily: fontFamilies.sans }]}>
+                {t('home.liveLedgerSubtitle')}
+              </Text>
             </View>
 
-            <CivicMap
-              centerLat={mapCenter.lat}
-              centerLng={mapCenter.lng}
-              height={240}
-              markers={complaintsToMarkers(visibleMapComplaints)}
-              onSelectMarker={(id) => router.push(`/track?id=${encodeURIComponent(id)}`)}
-            />
-
-            <View style={[styles.ledgerStrip, { borderTopColor: colors.borderHairline }]}>
-              <LedgerStat label={t('home.statTotal')} value={stats?.totalComplaints} tone={colors.textPrimary} />
-              <LedgerStat label={t('home.statResolved')} value={stats?.resolvedIssues} tone={colors.brandPrimary} />
-              <LedgerStat label={t('home.statActive')} value={stats?.activeComplaints} tone={colors.accentAction} />
-              <LedgerStat
-                label={t('showcase.statRate')}
-                value={resolutionRate !== null ? `${resolutionRate}%` : undefined}
-                tone={colors.brandSecondary}
+            {/* Direct Complaint ID Lookup Bar */}
+            <View style={[styles.lookupRow, isCompactPhone ? styles.lookupCol : { minWidth: isWide ? 360 : undefined }]}>
+              <TextInput
+                nativeID="hero-ticket-query"
+                value={ticketQuery}
+                onChangeText={setTicketQuery}
+                onSubmitEditing={handleTrackSearch}
+                placeholder={t('home.trackPromptPlaceholder')}
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.lookupInput,
+                  isCompactPhone ? { flex: undefined, width: '100%' } : undefined,
+                  {
+                    backgroundColor: colors.bgCanvas,
+                    borderColor: colors.borderStrong,
+                    color: colors.textPrimary,
+                  },
+                ]}
               />
+              <Pressable
+                onPress={handleTrackSearch}
+                accessibilityRole="button"
+                style={[styles.lookupBtn, { backgroundColor: colors.brandSecondary }]}
+              >
+                <Search size={15} color="#FFFDF9" />
+                <Text style={[typography.label, { color: '#FFFDF9', fontFamily: fontFamilies.sans }]}>
+                  {t('home.trackPromptBtn')}
+                </Text>
+              </Pressable>
             </View>
+          </View>
+
+          <View style={styles.mapFilterRow}>
+            {mapFilterOptions.map((cat) => {
+              const active = mapFilter === cat;
+              return (
+                <Pressable
+                  key={cat}
+                  onPress={() => setMapFilter(cat)}
+                  style={[
+                    styles.mapFilterBtn,
+                    {
+                      backgroundColor: active ? colors.brandPrimary : colors.bgSurfaceMuted,
+                      borderColor: active ? colors.brandPrimary : colors.borderHairline,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      typography.caption,
+                      { color: active ? colors.brandPrimaryText : colors.textSecondary, fontFamily: fontFamilies.sans },
+                    ]}
+                  >
+                    {cat === 'All' ? t('showcase.filterAll') : t(`categories.${cat}`, { defaultValue: cat })}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <CivicMap
+            centerLat={mapCenter.lat}
+            centerLng={mapCenter.lng}
+            height={270}
+            markers={complaintsToMarkers(visibleMapComplaints)}
+            onSelectMarker={(id) => router.push(`/track?id=${encodeURIComponent(id)}`)}
+          />
+
+          <View style={[styles.ledgerStrip, { borderTopColor: colors.borderHairline }]}>
+            <LedgerStat label={t('home.statTotal')} value={stats?.totalComplaints} tone={colors.textPrimary} />
+            <LedgerStat label={t('home.statResolved')} value={stats?.resolvedIssues} tone={colors.brandPrimary} />
+            <LedgerStat label={t('home.statActive')} value={stats?.activeComplaints} tone={colors.accentAction} />
+            <LedgerStat
+              label={t('showcase.statRate')}
+              value={resolutionRate !== null ? `${resolutionRate}%` : undefined}
+              tone={colors.brandSecondary}
+            />
           </View>
         </View>
 
@@ -449,42 +528,7 @@ export default function HomeScreen() {
               <Text style={[typography.label, { color: colors.brandPrimaryText, fontFamily: fontFamilies.sans }]}>
                 {user ? t('home.openWorkspaceCta') : t('nav.signIn')}
               </Text>
-              <ArrowRight size={15} color={colors.brandPrimaryText} />
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Final Civic Action Strip */}
-        <View
-          style={[
-            styles.finalBanner,
-            { backgroundColor: colors.brandSecondary },
-          ]}
-        >
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text style={[typography.h2, { color: '#FFFDF9', fontFamily: fontFamilies.sans }]}>
-              {t('home.finalCtaTitle')}
-            </Text>
-            <Text style={[typography.bodyCompact, { color: '#CBD7E6', fontFamily: fontFamilies.sans }]}>
-              {t('home.finalCtaSubtitle')}
-            </Text>
-          </View>
-          <View style={styles.ctaCluster}>
-            <Pressable
-              onPress={() => router.push('/(tabs)/report')}
-              style={[styles.primaryBtn, { backgroundColor: colors.accentAction }]}
-            >
-              <Text style={[typography.label, { color: '#FFFDF9', fontFamily: fontFamilies.sans }]}>
-                {t('home.primaryCta')}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => router.push('/track')}
-              style={[styles.secondaryBtn, { backgroundColor: 'transparent', borderColor: 'rgba(255,253,249,0.45)' }]}
-            >
-              <Text style={[typography.label, { color: '#FFFDF9', fontFamily: fontFamilies.sans }]}>
-                {t('nav.track')}
-              </Text>
+              <Compass size={15} color={colors.brandPrimaryText} />
             </Pressable>
           </View>
         </View>
@@ -522,52 +566,85 @@ function LedgerStat({
 
 const styles = StyleSheet.create({
   pageStack: { gap: spacing.section },
-  heroGrid: { gap: spacing.xxl, alignItems: 'stretch' },
+  heroGrid: { gap: spacing.xxl, alignItems: 'center' },
   rowSplit: { flexDirection: 'row', gap: spacing.xxl },
   colStack: { flexDirection: 'column', gap: spacing.xl },
   heroCopy: { gap: spacing.lg, justifyContent: 'center' },
+  headlineStack: { gap: 4 },
+  accentHeadingWrap: { alignSelf: 'flex-start', gap: 6 },
+  accentUnderline: { height: 3, width: '92%', borderRadius: 99, opacity: 0.72 },
   ctaCluster: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  primaryBtn: {
+  pillPrimaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     minHeight: 48,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radius.md,
+    paddingHorizontal: 22,
+    borderRadius: radius.pill,
   },
-  secondaryBtn: {
+  pillSecondaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     minHeight: 48,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    borderWidth: 1,
-  },
-  quickCategoryWrap: {
-    gap: 8,
-  },
-  quickCategoryRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  categoryChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 7,
-    paddingHorizontal: 11,
+    paddingHorizontal: 20,
     borderRadius: radius.pill,
     borderWidth: 1,
   },
-  lookupBar: {
-    borderRadius: radius.lg,
+  problemCard: {
+    borderRadius: radius.xl,
     borderWidth: 1,
-    padding: spacing.md,
-    gap: spacing.sm,
+    padding: spacing.lg,
+    gap: spacing.md,
+    shadowColor: '#15221C',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    elevation: 2,
+  },
+  problemHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  problemInput: {
+    flex: 1,
+    minWidth: 200,
+    minHeight: 46,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    fontSize: 14,
+    fontFamily: fontFamilies.sans,
+  },
+  analyzeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    minHeight: 46,
+    paddingHorizontal: 18,
+    borderRadius: radius.md,
+  },
+  tryRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  tryChipsWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  tryChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+    borderWidth: 1,
   },
   lookupRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   lookupCol: { flexDirection: 'column', alignItems: 'stretch' },
@@ -596,13 +673,14 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
-  plateHeadRow: {
+  mapHeaderSplit: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.md,
+    flexWrap: 'wrap',
   },
-  plateHead: { flex: 1, gap: 2 },
+  plateHead: { flex: 1, minWidth: 220, gap: 2 },
   liveHeadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -615,7 +693,7 @@ const styles = StyleSheet.create({
   },
   rateBadge: {
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 3,
     borderRadius: radius.pill,
     borderWidth: 1,
   },
@@ -686,14 +764,5 @@ const styles = StyleSheet.create({
     minHeight: 46,
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
-  },
-  finalBanner: {
-    borderRadius: radius.xl,
-    padding: spacing.xxl,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.lg,
   },
 });

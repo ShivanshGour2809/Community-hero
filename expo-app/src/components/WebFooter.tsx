@@ -9,7 +9,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { fontFamilies, radius, spacing } from '../theme/tokens';
 import { BrandLogo } from './BrandLogo';
 
-export function WebFooter() {
+export function WebFooter({ flushTop = false }: { flushTop?: boolean }) {
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
   const width = useResponsiveWidth(1200);
@@ -19,7 +19,16 @@ export function WebFooter() {
   const go = (href: Href) => router.push(href);
 
   return (
-    <View style={[styles.outer, { backgroundColor: colors.footerBg, borderTopColor: colors.borderHairline }]}>
+    <View
+      style={[
+        styles.outer,
+        {
+          backgroundColor: colors.footerBg,
+          borderTopColor: flushTop ? '#19283B' : colors.borderHairline,
+          marginTop: flushTop ? 0 : spacing.section,
+        },
+      ]}
+    >
       <View style={styles.inner}>
         <View style={[styles.grid, isWide ? styles.gridRow : styles.gridCol]}>
           <View style={[styles.brandCol, isWide ? { flex: 1.4 } : undefined]}>
