@@ -1,9 +1,29 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": {
-    "main.py": {
-      "maxDuration": 60,
-      "excludeFiles": "{backend/.venv/**,backend/tests/**,backend/local_store.db,backend/uploads/**}"
+  "cleanUrls": true,
+  "services": {
+    "frontend": {
+      "root": "expo-app",
+      "buildCommand": "npm run export:web",
+      "outputDirectory": "dist",
+      "rewrites": [
+        { "source": "/(.*)", "destination": "/index.html" }
+      ]
+    },
+    "backend": {
+      "root": "backend",
+      "entrypoint": "app:app",
+      "functions": {
+        "app.py": {
+          "maxDuration": 60,
+          "excludeFiles": "{.venv/**,tests/**,local_store.db,uploads/**}"
+        }
+      }
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "backend" } },
+    { "source": "/uploads/(.*)", "destination": { "service": "backend" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
+  ]
 }
