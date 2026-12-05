@@ -25,7 +25,6 @@ interface AppShellProps {
   scroll?: boolean;
   showWebFooter?: boolean;
   beforeFooter?: React.ReactNode;
-  showGridBackground?: boolean;
   maxWidth?: number;
   refreshing?: boolean;
   onRefresh?: () => void;
@@ -36,7 +35,6 @@ export function AppShell({
   scroll = true,
   showWebFooter = true,
   beforeFooter,
-  showGridBackground = false,
   maxWidth = 1200,
   refreshing = false,
   onRefresh,
@@ -317,19 +315,8 @@ export function AppShell({
     );
   }
 
-  const canvasGridStyle =
-    isWeb && showGridBackground
-      ? ({
-          backgroundImage:
-            mode === 'dark'
-              ? 'linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)'
-              : 'linear-gradient(to right, rgba(21,34,28,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(21,34,28,0.045) 1px, transparent 1px)',
-          backgroundSize: '44px 44px',
-        } as unknown as object)
-      : undefined;
-
   return (
-    <SafeAreaView style={[styles.flex, { backgroundColor: colors.bgCanvas }, canvasGridStyle]} edges={isWeb ? [] : ['top']}>
+    <SafeAreaView style={[styles.flex, { backgroundColor: colors.bgCanvas }]} edges={isWeb ? [] : ['top']}>
       {webNavbar}
       <ScrollView
         style={styles.flex}

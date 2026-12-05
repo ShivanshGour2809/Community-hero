@@ -4,22 +4,27 @@ import { useRouter } from 'expo-router';
 import {
   ArrowRight,
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
   Compass,
+  Construction,
+  Droplets,
+  Lightbulb,
   MapPin,
   Search,
   ShieldCheck,
-  Sparkles,
+  Trash2,
+  Waves,
 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { AppShell } from '../../src/components/AppShell';
-import { CivicMap } from '../../src/components/CivicMap';
-import { complaintsToMarkers } from '../../src/components/mapHtml';
-import { CivicPanorama } from '../../src/components/CivicPanorama';
+import { NoticeBanner, StatusBadge } from '../../src/components/CivicBadges';
 import { CivicCommandShowcase } from '../../src/components/CivicCommandShowcase';
-import { CivicDispatchConsole } from '../../src/components/CivicDispatchConsole';
+import { CivicMap } from '../../src/components/CivicMap';
+import { CivicPanorama } from '../../src/components/CivicPanorama';
 import { FounderShowcaseBand } from '../../src/components/FounderShowcaseBand';
-import { NoticeBanner } from '../../src/components/CivicBadges';
 import { WorkflowStepper } from '../../src/components/WorkflowStepper';
+import { complaintsToMarkers } from '../../src/components/mapHtml';
 import { useAuth } from '../../src/context/AuthContext';
 import { useResponsiveWidth } from '../../src/hooks/useResponsiveWidth';
 import { civicService } from '../../src/services/civicService';
@@ -27,9 +32,17 @@ import { useTheme } from '../../src/theme/ThemeContext';
 import { fontFamilies, radius, spacing } from '../../src/theme/tokens';
 import { CivicComplaint, PublicStats } from '../../src/types/civic';
 
+const QUICK_CATEGORIES = [
+  { key: 'Roads', Icon: Construction },
+  { key: 'Streetlights', Icon: Lightbulb },
+  { key: 'Garbage', Icon: Trash2 },
+  { key: 'Water', Icon: Droplets },
+  { key: 'Drainage', Icon: Waves },
+] as const;
+
 export default function HomeScreen() {
   const { t } = useTranslation();
-  const { colors, typography } = useTheme();
+  const { colors, mode, typography } = useTheme();
   const { user } = useAuth();
   const width = useResponsiveWidth(1200);
   const router = useRouter();
@@ -39,7 +52,7 @@ export default function HomeScreen() {
   const [stats, setStats] = useState<PublicStats | null>(null);
   const [mapComplaints, setMapComplaints] = useState<CivicComplaint[]>([]);
   const [mapFilter, setMapFilter] = useState<string>('All');
-  const [problemQuery, setProblemQuery] = useState('');
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [ticketQuery, setTicketQuery] = useState('');
   const [loadError, setLoadError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -68,15 +81,6 @@ export default function HomeScreen() {
     setRefreshing(false);
   };
 
-  const handleReportSubmit = (overrideText?: string) => {
-    const clean = (overrideText ?? problemQuery).trim();
-    if (!clean) {
-      router.push('/(tabs)/report');
-      return;
-    }
-    router.push(`/(tabs)/report?description=${encodeURIComponent(clean)}`);
-  };
-
   const handleTrackSearch = () => {
     const clean = ticketQuery.trim();
     if (!clean) {
@@ -91,10 +95,19 @@ export default function HomeScreen() {
     return mapComplaints.filter((c) => c.category === mapFilter);
   }, [mapComplaints, mapFilter]);
 
-  const mapCenter = visibleMapComplaints[0] || mapComplaints[0]
+  useEffect(() => {
+    setSpotlightIndex(0);
+  }, [mapFilter, mapComplaints.length]);
+
+  const spotlightTicket =
+    visibleMapComplaints.length > 0
+      ? visibleMapComplaints[spotlightIndex % visibleMapComplaints.length]
+      : null;
+
+  const mapCenter = spotlightTicket || mapComplaints[0]
     ? {
-        lat: (visibleMapComplaints[0] || mapComplaints[0]).latitude,
-        lng: (visibleMapComplaints[0] || mapComplaints[0]).longitude,
+        lat: (spotlightTicket || mapComplaints[0]).latitude,
+        lng: (spotlightTicket || mapComplaints[0]).longitude,
       }
     : { lat: 22.7196, lng: 75.8577 };
 
@@ -102,13 +115,6 @@ export default function HomeScreen() {
     stats && stats.totalComplaints > 0
       ? Math.round((stats.resolvedIssues / stats.totalComplaints) * 100)
       : null;
-
-  const tryPrompts = [
-    t('console.try1'),
-    t('console.try2'),
-    t('console.try3'),
-    t('console.try4'),
-  ];
 
   const citizenGuides = [
     { num: '01', title: t('home.citizenGuide1Title'), desc: t('home.citizenGuide1Desc') },
@@ -124,12 +130,13 @@ export default function HomeScreen() {
   ];
 
   const mapFilterOptions = ['All', 'Roads', 'Streetlights', 'Garbage', 'Water'] as const;
+  const headerStripBg = mode === 'dark' ? '#101D30' : '#1B365D';
+  const headerStripBorder = mode === 'dark' ? '#233654' : '#264775';
 
   return (
     <AppShell
       refreshing={refreshing}
       onRefresh={onRefresh}
-      showGridBackground
       beforeFooter={<FounderShowcaseBand />}
     >
       <View style={styles.pageStack}>
@@ -137,25 +144,17 @@ export default function HomeScreen() {
           <NoticeBanner tone="warning" message={t('app.offlineBanner')} />
         ) : null}
 
-        {/* Asymmetric Grid Hero + Dark Running Civic Console */}
+        {/* Original Civic Hero: Left Action & Quick-Report Launcher + Right Live Municipal Ward Plate */}
         <View style={[styles.heroGrid, isWide ? styles.rowSplit : styles.colStack]}>
-          <View style={[styles.heroCopy, isWide ? { flex: 1.08 } : undefined]}>
-            <View style={styles.headlineStack}>
-              <Text accessibilityRole="header" style={[typography.display, { color: colors.textPrimary }]}>
-                {t('home.heroTitle')}
-              </Text>
-              <View style={styles.accentHeadingWrap}>
-                <Text style={[typography.display, { color: colors.brandPrimary }]}>
-                  {t('console.heroAccent')}
-                </Text>
-                <View style={[styles.accentUnderline, { backgroundColor: colors.brandPrimary }]} />
-              </View>
-            </View>
+          <View style={[styles.heroCopy, isWide ? { flex: 1.02 } : undefined]}>
+            <Text accessibilityRole="header" style={[typography.display, { color: colors.textPrimary }]}>
+              {t('home.heroTitle')}
+            </Text>
 
             <Text
               style={[
                 typography.body,
-                { color: colors.textSecondary, fontFamily: fontFamilies.sans, maxWidth: 550 },
+                { color: colors.textSecondary, fontFamily: fontFamilies.sans, maxWidth: 540 },
               ]}
             >
               {t('home.heroSubtitle')}
@@ -167,18 +166,18 @@ export default function HomeScreen() {
                 accessibilityRole="button"
                 style={({ pressed }) => [
                   styles.pillPrimaryBtn,
-                  { backgroundColor: pressed ? colors.brandPrimaryPressed : colors.textPrimary },
+                  { backgroundColor: pressed ? colors.brandPrimaryPressed : colors.brandPrimary },
                 ]}
               >
-                <MapPin size={16} color={colors.bgSurface} />
-                <Text style={[typography.label, { color: colors.bgSurface, fontFamily: fontFamilies.sans }]}>
+                <MapPin size={16} color={colors.brandPrimaryText} />
+                <Text style={[typography.label, { color: colors.brandPrimaryText, fontFamily: fontFamilies.sans }]}>
                   {t('home.primaryCta')}
                 </Text>
-                <ArrowRight size={15} color={colors.bgSurface} />
+                <ArrowRight size={15} color={colors.brandPrimaryText} />
               </Pressable>
 
               <Pressable
-                onPress={() => router.push('/track')}
+                onPress={() => router.push('/(tabs)/map')}
                 accessibilityRole="button"
                 style={[
                   styles.pillSecondaryBtn,
@@ -186,227 +185,232 @@ export default function HomeScreen() {
                 ]}
               >
                 <Text style={[typography.label, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
-                  {t('nav.track')}
+                  {t('home.secondaryCta')}
                 </Text>
                 <ArrowUpRight size={15} color={colors.brandSecondary} />
               </Pressable>
             </View>
 
-            {/* Interactive Civic Issue Launch Card */}
+            {/* Quick-Launch by Civic Category */}
             <View
               style={[
-                styles.problemCard,
+                styles.quickLaunchCard,
                 { backgroundColor: colors.bgSurface, borderColor: colors.borderHairline },
               ]}
             >
-              <View style={styles.problemHead}>
-                <Text
-                  style={[
-                    typography.caption,
-                    { color: colors.textMuted, fontFamily: fontFamilies.mono, letterSpacing: 0.5 },
-                  ]}
-                >
-                  {t('console.problemLabel')}
-                </Text>
-                <Text style={[typography.caption, { color: colors.textMuted, fontFamily: fontFamilies.sans }]}>
-                  EN / हिन्दी / Hinglish
-                </Text>
+              <Text style={[typography.label, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
+                {t('showcase.quickReportLabel')}
+              </Text>
+              <View style={styles.catGrid}>
+                {QUICK_CATEGORIES.map(({ key, Icon }) => (
+                  <Pressable
+                    key={key}
+                    onPress={() => router.push(`/(tabs)/report?category=${encodeURIComponent(key)}`)}
+                    style={({ pressed }) => [
+                      styles.catPill,
+                      {
+                        backgroundColor: pressed ? colors.bgSurfaceTint : colors.bgCanvas,
+                        borderColor: pressed ? colors.accentVerifiedBorder : colors.borderHairline,
+                      },
+                    ]}
+                  >
+                    <Icon size={14} color={colors.brandPrimary} />
+                    <Text style={[typography.caption, { color: colors.textPrimary, fontFamily: fontFamilies.sans, fontWeight: '600' }]}>
+                      {t(`categories.${key}`, { defaultValue: key })}
+                    </Text>
+                  </Pressable>
+                ))}
               </View>
 
-              <View style={[styles.lookupRow, isCompactPhone ? styles.lookupCol : undefined]}>
-                <TextInput
-                  nativeID="hero-problem-input"
-                  value={problemQuery}
-                  onChangeText={setProblemQuery}
-                  onSubmitEditing={() => handleReportSubmit()}
-                  placeholder={t('console.problemPlaceholder')}
-                  placeholderTextColor={colors.textMuted}
-                  style={[
-                    styles.problemInput,
-                    isCompactPhone ? { flex: undefined, width: '100%' } : undefined,
-                    {
-                      backgroundColor: colors.bgCanvas,
-                      borderColor: colors.borderStrong,
-                      color: colors.textPrimary,
-                    },
-                  ]}
-                />
-                <Pressable
-                  onPress={() => handleReportSubmit()}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.analyzeBtn,
-                    { backgroundColor: pressed ? colors.brandPrimaryPressed : colors.brandPrimary },
-                  ]}
-                >
-                  <Sparkles size={15} color="#FFFDF9" />
-                  <Text style={[typography.label, { color: '#FFFDF9', fontFamily: fontFamilies.sans }]}>
-                    {t('console.analyzeCta')}
-                  </Text>
-                </Pressable>
-              </View>
-
-              <View style={styles.tryRow}>
-                <Text
-                  style={[
-                    typography.caption,
-                    { color: colors.textMuted, fontFamily: fontFamilies.mono, marginTop: 4 },
-                  ]}
-                >
-                  {t('console.tryLabel')}
-                </Text>
-                <View style={styles.tryChipsWrap}>
-                  {tryPrompts.map((prompt) => (
-                    <Pressable
-                      key={prompt}
-                      onPress={() => {
-                        setProblemQuery(prompt);
-                        handleReportSubmit(prompt);
-                      }}
-                      style={[
-                        styles.tryChip,
-                        { backgroundColor: colors.bgCanvas, borderColor: colors.borderHairline },
-                      ]}
-                    >
-                      <Text
-                        style={[typography.caption, { color: colors.textSecondary, fontFamily: fontFamilies.sans }]}
-                        numberOfLines={1}
-                      >
-                        {prompt}
-                      </Text>
-                    </Pressable>
-                  ))}
+              {/* Direct Ticket ID Lookup Strip */}
+              <View style={[styles.lookupDivider, { borderTopColor: colors.borderHairline }]}>
+                <View style={[styles.lookupRow, isCompactPhone ? styles.lookupCol : undefined]}>
+                  <TextInput
+                    nativeID="hero-ticket-query"
+                    value={ticketQuery}
+                    onChangeText={setTicketQuery}
+                    onSubmitEditing={handleTrackSearch}
+                    placeholder={t('home.trackPromptPlaceholder')}
+                    placeholderTextColor={colors.textMuted}
+                    style={[
+                      styles.lookupInput,
+                      isCompactPhone ? { flex: undefined, width: '100%' } : undefined,
+                      {
+                        backgroundColor: colors.bgCanvas,
+                        borderColor: colors.borderStrong,
+                        color: colors.textPrimary,
+                      },
+                    ]}
+                  />
+                  <Pressable
+                    onPress={handleTrackSearch}
+                    accessibilityRole="button"
+                    style={[styles.lookupBtn, { backgroundColor: colors.brandSecondary }]}
+                  >
+                    <Search size={15} color="#FFFDF9" />
+                    <Text style={[typography.label, { color: '#FFFDF9', fontFamily: fontFamilies.sans }]}>
+                      {t('home.trackPromptBtn')}
+                    </Text>
+                  </Pressable>
                 </View>
               </View>
             </View>
           </View>
 
-          {/* Right Column: Dark Running Civic Dispatch Console */}
-          <View style={isWide ? { flex: 0.96 } : undefined}>
-            <CivicDispatchConsole complaints={mapComplaints} stats={stats} />
-          </View>
-        </View>
-
-        {/* Live Ward Map + Public Ledger & Quick Complaint Lookup */}
-        <View
-          style={[
-            styles.proofPlate,
-            { backgroundColor: colors.bgSurface, borderColor: colors.borderHairline },
-          ]}
-        >
-          <View style={[styles.mapHeaderSplit, !isWide && styles.colStack]}>
-            <View style={styles.plateHead}>
-              <View style={styles.liveHeadingRow}>
+          {/* Right Column: Live Municipal Ward Command Plate */}
+          <View
+            style={[
+              styles.wardPlate,
+              isWide ? { flex: 1.04 } : undefined,
+              { backgroundColor: colors.bgSurface, borderColor: colors.borderHairline },
+            ]}
+          >
+            {/* Institutional Civic Navy Strip */}
+            <View style={[styles.wardHeaderStrip, { backgroundColor: headerStripBg, borderBottomColor: headerStripBorder }]}>
+              <View style={styles.wardHeaderLeft}>
                 <View
                   style={[
                     styles.liveDot,
-                    { backgroundColor: colors.brandPrimary },
+                    { backgroundColor: '#5BE1A4' },
                     Platform.OS === 'web' ? ({ className: 'ch-live-dot' } as unknown as object) : undefined,
                   ]}
                 />
-                <Text accessibilityRole="header" style={[typography.h2, { color: colors.textPrimary, fontFamily: fontFamilies.sans }]}>
-                  {t('home.liveLedgerTitle')}
-                </Text>
-                {resolutionRate !== null ? (
-                  <View
-                    style={[
-                      styles.rateBadge,
-                      { backgroundColor: colors.bgSurfaceTint, borderColor: colors.accentVerifiedBorder },
-                    ]}
-                  >
-                    <Text
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.wardHeaderTitle} numberOfLines={1}>
+                    {t('home.liveLedgerTitle')}
+                  </Text>
+                  <Text style={styles.wardHeaderSub} numberOfLines={1}>
+                    {t('home.liveLedgerSubtitle')}
+                  </Text>
+                </View>
+              </View>
+
+              {resolutionRate !== null ? (
+                <View style={styles.wardRatePill}>
+                  <Text style={styles.wardRateText}>{resolutionRate}%</Text>
+                </View>
+              ) : null}
+            </View>
+
+            <View style={styles.wardBody}>
+              {/* Live Category Filter Strip */}
+              <View style={styles.mapFilterRow}>
+                {mapFilterOptions.map((cat) => {
+                  const active = mapFilter === cat;
+                  return (
+                    <Pressable
+                      key={cat}
+                      onPress={() => setMapFilter(cat)}
                       style={[
-                        typography.caption,
-                        { color: colors.brandPrimary, fontFamily: fontFamilies.mono, fontVariant: ['tabular-nums'], fontWeight: '700' },
+                        styles.mapFilterBtn,
+                        {
+                          backgroundColor: active ? colors.brandPrimary : colors.bgSurfaceMuted,
+                          borderColor: active ? colors.brandPrimary : colors.borderHairline,
+                        },
                       ]}
                     >
-                      {resolutionRate}%
-                    </Text>
-                  </View>
-                ) : null}
+                      <Text
+                        style={[
+                          typography.caption,
+                          {
+                            color: active ? colors.brandPrimaryText : colors.textSecondary,
+                            fontFamily: fontFamilies.sans,
+                            fontWeight: active ? '600' : '500',
+                          },
+                        ]}
+                      >
+                        {cat === 'All' ? t('showcase.filterAll') : t(`categories.${cat}`, { defaultValue: cat })}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
-              <Text style={[typography.caption, { color: colors.textMuted, fontFamily: fontFamilies.sans }]}>
-                {t('home.liveLedgerSubtitle')}
-              </Text>
-            </View>
 
-            {/* Direct Complaint ID Lookup Bar */}
-            <View style={[styles.lookupRow, isCompactPhone ? styles.lookupCol : { minWidth: isWide ? 360 : undefined }]}>
-              <TextInput
-                nativeID="hero-ticket-query"
-                value={ticketQuery}
-                onChangeText={setTicketQuery}
-                onSubmitEditing={handleTrackSearch}
-                placeholder={t('home.trackPromptPlaceholder')}
-                placeholderTextColor={colors.textMuted}
-                style={[
-                  styles.lookupInput,
-                  isCompactPhone ? { flex: undefined, width: '100%' } : undefined,
-                  {
-                    backgroundColor: colors.bgCanvas,
-                    borderColor: colors.borderStrong,
-                    color: colors.textPrimary,
-                  },
-                ]}
+              {/* Live OpenStreetMap Viewport */}
+              <CivicMap
+                centerLat={mapCenter.lat}
+                centerLng={mapCenter.lng}
+                height={244}
+                markers={complaintsToMarkers(visibleMapComplaints)}
+                onSelectMarker={(id) => router.push(`/track?id=${encodeURIComponent(id)}`)}
               />
-              <Pressable
-                onPress={handleTrackSearch}
-                accessibilityRole="button"
-                style={[styles.lookupBtn, { backgroundColor: colors.brandSecondary }]}
-              >
-                <Search size={15} color="#FFFDF9" />
-                <Text style={[typography.label, { color: '#FFFDF9', fontFamily: fontFamilies.sans }]}>
-                  {t('home.trackPromptBtn')}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
 
-          <View style={styles.mapFilterRow}>
-            {mapFilterOptions.map((cat) => {
-              const active = mapFilter === cat;
-              return (
-                <Pressable
-                  key={cat}
-                  onPress={() => setMapFilter(cat)}
+              {/* Live Selected Ticket Spotlight Bar */}
+              {spotlightTicket ? (
+                <View
                   style={[
-                    styles.mapFilterBtn,
-                    {
-                      backgroundColor: active ? colors.brandPrimary : colors.bgSurfaceMuted,
-                      borderColor: active ? colors.brandPrimary : colors.borderHairline,
-                    },
+                    styles.spotlightBar,
+                    { backgroundColor: colors.bgCanvas, borderColor: colors.borderHairline },
                   ]}
                 >
-                  <Text
-                    style={[
-                      typography.caption,
-                      { color: active ? colors.brandPrimaryText : colors.textSecondary, fontFamily: fontFamilies.sans },
-                    ]}
-                  >
-                    {cat === 'All' ? t('showcase.filterAll') : t(`categories.${cat}`, { defaultValue: cat })}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <View style={styles.spotlightTopRow}>
+                      <Text style={[typography.caption, { color: colors.brandSecondary, fontFamily: fontFamilies.mono, fontWeight: '700' }]}>
+                        {spotlightTicket.complaintId}
+                      </Text>
+                      <StatusBadge status={spotlightTicket.status} />
+                    </View>
+                    <Text
+                      style={[typography.caption, { color: colors.textPrimary, fontFamily: fontFamilies.sans, fontWeight: '600' }]}
+                      numberOfLines={1}
+                    >
+                      {t(`categories.${spotlightTicket.category}`, { defaultValue: spotlightTicket.category })}
+                      {' · '}
+                      {spotlightTicket.address || spotlightTicket.description}
+                    </Text>
+                  </View>
 
-          <CivicMap
-            centerLat={mapCenter.lat}
-            centerLng={mapCenter.lng}
-            height={270}
-            markers={complaintsToMarkers(visibleMapComplaints)}
-            onSelectMarker={(id) => router.push(`/track?id=${encodeURIComponent(id)}`)}
-          />
+                  <View style={styles.spotlightActions}>
+                    {visibleMapComplaints.length > 1 ? (
+                      <View style={styles.cycleGroup}>
+                        <Pressable
+                          onPress={() =>
+                            setSpotlightIndex(
+                              (prev) => (prev - 1 + visibleMapComplaints.length) % visibleMapComplaints.length
+                            )
+                          }
+                          accessibilityLabel="Previous ticket"
+                          style={[styles.cycleBtn, { borderColor: colors.borderStrong, backgroundColor: colors.bgSurface }]}
+                        >
+                          <ChevronLeft size={14} color={colors.textPrimary} />
+                        </Pressable>
+                        <Pressable
+                          onPress={() =>
+                            setSpotlightIndex((prev) => (prev + 1) % visibleMapComplaints.length)
+                          }
+                          accessibilityLabel="Next ticket"
+                          style={[styles.cycleBtn, { borderColor: colors.borderStrong, backgroundColor: colors.bgSurface }]}
+                        >
+                          <ChevronRight size={14} color={colors.textPrimary} />
+                        </Pressable>
+                      </View>
+                    ) : null}
 
-          <View style={[styles.ledgerStrip, { borderTopColor: colors.borderHairline }]}>
-            <LedgerStat label={t('home.statTotal')} value={stats?.totalComplaints} tone={colors.textPrimary} />
-            <LedgerStat label={t('home.statResolved')} value={stats?.resolvedIssues} tone={colors.brandPrimary} />
-            <LedgerStat label={t('home.statActive')} value={stats?.activeComplaints} tone={colors.accentAction} />
-            <LedgerStat
-              label={t('showcase.statRate')}
-              value={resolutionRate !== null ? `${resolutionRate}%` : undefined}
-              tone={colors.brandSecondary}
-            />
+                    <Pressable
+                      onPress={() => router.push(`/track?id=${encodeURIComponent(spotlightTicket.complaintId)}`)}
+                      style={[styles.spotlightOpenBtn, { backgroundColor: colors.bgSurfaceTint, borderColor: colors.accentVerifiedBorder }]}
+                    >
+                      <Text style={[typography.caption, { color: colors.brandPrimary, fontFamily: fontFamilies.sans, fontWeight: '700' }]}>
+                        {t('nav.track')}
+                      </Text>
+                      <ArrowUpRight size={13} color={colors.brandPrimary} />
+                    </Pressable>
+                  </View>
+                </View>
+              ) : null}
+
+              {/* Live Tabular Ledger Strip */}
+              <View style={[styles.ledgerStrip, { borderTopColor: colors.borderHairline }]}>
+                <LedgerStat label={t('home.statTotal')} value={stats?.totalComplaints} tone={colors.textPrimary} />
+                <LedgerStat label={t('home.statResolved')} value={stats?.resolvedIssues} tone={colors.brandPrimary} />
+                <LedgerStat label={t('home.statActive')} value={stats?.activeComplaints} tone={colors.accentAction} />
+                <LedgerStat
+                  label={t('showcase.statRate')}
+                  value={resolutionRate !== null ? `${resolutionRate}%` : undefined}
+                  tone={colors.brandSecondary}
+                />
+              </View>
+            </View>
           </View>
         </View>
 
@@ -570,9 +574,6 @@ const styles = StyleSheet.create({
   rowSplit: { flexDirection: 'row', gap: spacing.xxl },
   colStack: { flexDirection: 'column', gap: spacing.xl },
   heroCopy: { gap: spacing.lg, justifyContent: 'center' },
-  headlineStack: { gap: 4 },
-  accentHeadingWrap: { alignSelf: 'flex-start', gap: 6 },
-  accentUnderline: { height: 3, width: '92%', borderRadius: 99, opacity: 0.72 },
   ctaCluster: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   pillPrimaryBtn: {
     flexDirection: 'row',
@@ -593,58 +594,29 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
   },
-  problemCard: {
+  quickLaunchCard: {
     borderRadius: radius.xl,
     borderWidth: 1,
     padding: spacing.lg,
     gap: spacing.md,
-    shadowColor: '#15221C',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    elevation: 2,
   },
-  problemHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  problemInput: {
-    flex: 1,
-    minWidth: 200,
-    minHeight: 46,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: 14,
-    fontSize: 14,
-    fontFamily: fontFamilies.sans,
-  },
-  analyzeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    minHeight: 46,
-    paddingHorizontal: 18,
-    borderRadius: radius.md,
-  },
-  tryRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  tryChipsWrap: {
-    flex: 1,
+  catGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: 8,
   },
-  tryChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radius.pill,
+  catPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: radius.md,
     borderWidth: 1,
+  },
+  lookupDivider: {
+    borderTopWidth: 1,
+    paddingTop: spacing.md,
   },
   lookupRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   lookupCol: { flexDirection: 'column', alignItems: 'stretch' },
@@ -664,38 +636,68 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     minHeight: 44,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     borderRadius: radius.md,
   },
-  proofPlate: {
+  wardPlate: {
     borderRadius: radius.xl,
     borderWidth: 1,
-    padding: spacing.lg,
-    gap: spacing.md,
+    overflow: 'hidden',
+    shadowColor: '#15221C',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
+    elevation: 3,
   },
-  mapHeaderSplit: {
+  wardHeaderStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md,
-    flexWrap: 'wrap',
+    gap: 12,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
   },
-  plateHead: { flex: 1, minWidth: 220, gap: 2 },
-  liveHeadingRow: {
+  wardHeaderLeft: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
+  },
+  wardHeaderTitle: {
+    color: '#FFFDF9',
+    fontSize: 15,
+    fontWeight: '700',
+    fontFamily: fontFamilies.sans,
+  },
+  wardHeaderSub: {
+    color: '#B6C9DF',
+    fontSize: 12,
+    fontFamily: fontFamilies.sans,
+  },
+  wardRatePill: {
+    backgroundColor: '#165B43',
+    borderColor: '#48B584',
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+  },
+  wardRateText: {
+    color: '#FFFDF9',
+    fontSize: 12,
+    fontWeight: '700',
+    fontFamily: fontFamilies.mono,
+    fontVariant: ['tabular-nums'],
+  },
+  wardBody: {
+    padding: spacing.lg,
+    gap: spacing.md,
   },
   liveDot: {
-    width: 8,
-    height: 8,
+    width: 9,
+    height: 9,
     borderRadius: 99,
-  },
-  rateBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
-    borderWidth: 1,
   },
   mapFilterRow: {
     flexDirection: 'row',
@@ -708,6 +710,48 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
   },
+  spotlightBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 10,
+    padding: 10,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
+  spotlightTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  spotlightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  cycleGroup: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  cycleBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  spotlightOpenBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+  },
   ledgerStrip: {
     borderTopWidth: 1,
     paddingTop: spacing.md,
@@ -717,7 +761,7 @@ const styles = StyleSheet.create({
   },
   ledgerCell: {
     flex: 1,
-    minWidth: 78,
+    minWidth: 74,
     gap: 2,
   },
   sectionBlock: { gap: spacing.lg },
