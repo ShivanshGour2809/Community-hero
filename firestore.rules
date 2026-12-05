@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAuthority() {
+      return isSignedIn() && (getUserRole() == 'authority' || getUserRole() == 'admin');
+    }
+
+    function isWorker() {
+      return isSignedIn() && getUserRole() == 'worker';
+    }
+
+    function isAuthorityOrWorker() {
+      return isAuthority() || isWorker();
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAuthority());
+      allow create: if isSignedIn()
+                    && request.auth.uid == userId
+                    && request.resource.data.role == 'citizen';
+      allow update: if isSignedIn()
+                    && request.auth.uid == userId
+                    && request.resource.data.role == resource.data.role;
+      allow delete: if false;
+    }
+
+    match /complaints/{complaintId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.status == 'Submitted'
+                    && request.resource.data.assignedWorkerId == null
+                    && request.resource.data.deadline == null
+                    && request.resource.data.description is string
+                    && request.resource.data.description.size() >= 10
+                    && request.resource.data.description.size() <= 2000;
+
+      allow update: if isAuthority()
+                    || (isWorker()
+                        && resource.data.assignedWorkerId == request.auth.uid
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+                        && request.resource.data.status in ['In Progress']);
+
+      allow delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthorityOrWorker()
+                    || (isSignedIn() && request.resource.data.userId == request.auth.uid);
+      allow update: if isSignedIn()
+                    && resource.data.userId == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if false;
+    }
+
+    match /statusHistory/{historyId} {
+      allow read: if isSignedIn();
+      allow create: if isAuthorityOrWorker()
+                    || (isSignedIn() && request.resource.data.newStatus == 'Submitted'
+                        && request.resource.data.updatedBy == request.auth.uid);
+      allow update, delete: if false;
+    }
+
+    match /repairEvidence/{evidenceId} {
+      allow read: if isSignedIn();
+      allow create: if isAuthorityOrWorker();
+      allow update: if isAuthority();
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,37 @@
+# Secrets & Credentials (NEVER commit to GitHub)
+.env
+.env.*
+backend/.env
+expo-app/.env
+*.env
+!.env.example
+!expo-app/.env.example
+serviceAccountKey.json
+*serviceAccount*.json
+
+# Python & Local Runtime
+.venv/
+backend/.venv/
+__pycache__/
+*.py[cod]
+backend/local_store.db
+*.db
+*.sqlite*
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Node / Expo / Web Build
+node_modules/
+expo-app/node_modules/
+expo-app/.expo/
+expo-app/dist/
+expo-app/web-build/
+expo-app/expo-env.d.ts
+*.tsbuildinfo
+
+# OS / IDE / Deploy Caches
+.DS_Store
+.vscode/
+.idea/
+.vercel/
+.firebase/

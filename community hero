@@ -1,0 +1,447 @@
+# PROJECT: COMMUNITY HERO – HYPERLOCAL PROBLEM SOLVER
+
+Act as an expert Full Stack Developer, UI/UX Designer, AI Engineer and Software Architect.
+
+Mujhe ek modern, professional aur fully functional web application develop karke do jiska naam **Community Hero** hai.
+
+Main B.Tech CSE student hoon aur ye mera college project hai. Isliye code clean, understandable, properly structured aur beginner-friendly hona chahiye.
+
+IMPORTANT: Sirf frontend design mat banana. Proper working features, backend integration, database structure aur authentication bhi implement karna.
+
+## 1. PROJECT IDEA
+
+Community Hero ek AI-powered hyperlocal civic complaint management platform hai.
+
+Citizens apne area ki problems report kar sakte hain, jaise:
+
+- Broken roads and potholes
+- Garbage overflow
+- Broken streetlights
+- Water leakage
+- Drainage problems
+- Public infrastructure damage
+
+System AI ki help se complaint analyze karega, category identify karega, severity calculate karega aur duplicate complaints ko identify karega.
+
+Municipal authorities dashboard se complaints manage kar sakengi.
+
+## 2. TECHNOLOGY STACK
+
+Use the following technologies:
+
+Frontend:
+- HTML5
+- CSS3
+- JavaScript
+- Responsive design
+
+Backend:
+- Firebase Authentication
+- Firebase Firestore
+- Firebase Cloud Storage
+
+AI:
+- Google Gemini Flash API
+- AI-based image and text analysis
+- AI-based severity prediction
+- AI-assisted repair verification
+
+Duplicate Detection:
+- Python
+- Scikit-Learn
+- Vector similarity
+- Geographic proximity matching
+
+Important: Keep API keys secure. Never expose secret keys in frontend code. Use a secure backend or server-side functions for AI API calls.
+
+## 3. WEBSITE DESIGN
+
+Create a premium, modern and professional UI.
+
+Design inspiration:
+- Linear
+- Stripe
+- Airbnb
+- Modern government technology portals
+
+Design requirements:
+- Clean white and light grey background
+- Blue and green accent colors
+- Smooth animations
+- Glassmorphism used selectively
+- Modern cards and rounded corners
+- Professional typography
+- Responsive navbar
+- Interactive maps
+- Mobile-friendly layouts
+- Dark mode support
+
+Avoid outdated designs and unnecessary gradients.
+
+## 4. LANDING PAGE
+
+Create an attractive landing page containing:
+
+1. Navbar:
+   - Community Hero logo
+   - Home
+   - How It Works
+   - Report Issue
+   - Track Complaint
+   - Login / Sign Up
+
+2. Hero Section:
+   Heading: "Your City. Your Voice. Our Responsibility."
+
+   Subheading:
+   "Report local problems, track progress and help make your community better with AI-powered civic reporting."
+
+   Buttons:
+   - Report an Issue
+   - Explore Dashboard
+
+3. Statistics:
+   - Total Complaints
+   - Resolved Issues
+   - Active Complaints
+   - Communities Served
+
+   Show actual database values, not fake static numbers.
+
+4. How It Works:
+   - Report an issue
+   - AI analyzes your complaint
+   - Authorities take action
+   - Track resolution
+
+5. Problem Categories:
+   Roads, Garbage, Streetlights, Water, Drainage and Other.
+
+6. Community Impact Section.
+
+7. Footer with contact information and useful links.
+
+## 5. CITIZEN MODULE
+
+Create a complete citizen dashboard.
+
+Features:
+
+A. Citizen Registration and Login
+- Name
+- Email
+- Mobile number
+- Password
+- Firebase authentication
+
+B. Report a Problem
+
+Create a complaint submission form containing:
+
+- Upload one photograph
+- Enter problem description
+- Select category (optional)
+- Get current GPS location with permission
+- Allow manual location selection if GPS is unavailable
+- Submit complaint button
+
+After submission:
+- Generate unique complaint ID.
+- Save complaint in Firestore.
+- Upload image to Firebase Storage.
+- Display successful submission confirmation.
+
+C. AI Complaint Analysis
+
+Integrate Gemini Flash API.
+
+AI should analyze the submitted image and description and return structured JSON containing:
+
+- Detected problem
+- Suggested category
+- Severity: Low / Medium / High / Critical
+- Short explanation
+- Recommended priority
+
+AI output must be treated as a suggestion, not a final municipal decision.
+
+D. My Complaints
+
+Display:
+- Complaint ID
+- Complaint image
+- Category
+- Submission date
+- Severity
+- Current status
+
+Status:
+- Submitted
+- Under Review
+- Assigned
+- In Progress
+- Resolved
+- Rejected
+
+E. Complaint Tracking
+
+Allow citizens to open their complaint and see its complete status timeline.
+
+F. Notifications
+
+Show notifications when:
+- Complaint is submitted.
+- Complaint is reviewed.
+- Work is assigned.
+- Repair starts.
+- Complaint is resolved.
+
+## 6. AI DUPLICATE COMPLAINT DETECTION
+
+This is one of the most important features.
+
+Implement a duplicate detection system.
+
+Logic:
+1. Compare the GPS coordinates of new and existing complaints.
+2. Check geographic proximity.
+3. Compare complaint descriptions using text similarity.
+4. Use Scikit-Learn vector similarity.
+5. Identify potentially duplicate complaints.
+6. Link duplicate reports to a master ticket.
+7. Preserve individual citizen reports.
+
+Display:
+"This issue has already been reported by other citizens."
+
+Show the master complaint ID and number of associated reports.
+
+Do not automatically merge uncertain matches. Allow authority staff to review them.
+
+## 7. MUNICIPAL AUTHORITY DASHBOARD
+
+Create a separate admin/authority login.
+
+Dashboard should contain:
+
+- Total complaints
+- Pending complaints
+- High-priority complaints
+- Resolved complaints
+- Overdue complaints
+
+Create a professional analytics dashboard with charts.
+
+Complaint management table:
+
+- Complaint ID
+- Image
+- Category
+- Location
+- Severity
+- Date
+- Status
+- Assigned worker
+- Actions
+
+Authority features:
+- View complaint details.
+- Verify AI category and severity.
+- Assign complaints to workers.
+- Update complaint status.
+- Set deadlines.
+- Review duplicate complaints.
+- View complaint location on map.
+- View complaint history.
+
+Only authorized authority users should access these features.
+
+## 8. REPAIR VERIFICATION SYSTEM
+
+Implement AI-assisted repair verification.
+
+Workflow:
+
+1. Citizen reports an issue with a photograph.
+2. Municipal authority assigns the complaint.
+3. Worker repairs the problem.
+4. Worker uploads an after-repair photograph.
+5. Gemini Flash analyzes the original and new images.
+6. AI generates a verification result:
+   - Likely Resolved
+   - Partially Resolved
+   - Not Resolved
+   - Needs Manual Review
+7. Authority makes the final decision.
+
+Never automatically mark a complaint resolved only because AI says it is resolved.
+
+## 9. SLA AND RTI ESCALATION
+
+Implement a deadline tracking system.
+
+- Authority can assign a deadline.
+- Monitor overdue complaints.
+- Notify supervisors when deadlines expire.
+- Display overdue status.
+- Generate an RTI request draft for overdue complaints.
+
+RTI draft must contain:
+- Complaint ID
+- Complaint date
+- Issue description
+- Location
+- Current status
+- Deadline
+- Details requested from the concerned authority
+
+The citizen or authorized user must review and submit it manually. Do not automatically file an RTI.
+
+## 10. MAP INTEGRATION
+
+Implement an interactive map.
+
+Features:
+- Display complaint locations.
+- Use different markers for different severity levels.
+- Allow citizens to select a location.
+- Show complaint details when a marker is clicked.
+- Show nearby complaints.
+
+Use Leaflet with OpenStreetMap if appropriate.
+
+## 11. WHATSAPP INTEGRATION
+
+Prepare the architecture for WhatsApp complaint reporting.
+
+Allow users to send:
+- Complaint photograph
+- Short description
+- Location
+
+Use an approved WhatsApp Business API integration.
+
+If API credentials are unavailable, create a clearly labelled integration placeholder. Do not pretend that WhatsApp integration is working.
+
+## 12. DATABASE STRUCTURE
+
+Create appropriate Firestore collections:
+
+users:
+- userId
+- name
+- email
+- mobile
+- role
+- createdAt
+
+complaints:
+- complaintId
+- userId
+- imageUrl
+- description
+- category
+- latitude
+- longitude
+- severity
+- aiAnalysis
+- masterTicketId
+- status
+- assignedWorkerId
+- deadline
+- createdAt
+- updatedAt
+
+notifications:
+- notificationId
+- userId
+- complaintId
+- message
+- read
+- createdAt
+
+statusHistory:
+- historyId
+- complaintId
+- oldStatus
+- newStatus
+- updatedBy
+- timestamp
+
+repairEvidence:
+- evidenceId
+- complaintId
+- beforeImage
+- afterImage
+- aiVerification
+- reviewedBy
+- createdAt
+
+## 13. SECURITY
+
+Implement:
+- Firebase Authentication.
+- Role-based authorization.
+- Firestore security rules.
+- Secure image uploads.
+- Input validation.
+- Protected admin routes.
+- API key protection.
+- Restricted access to citizen data.
+
+Citizens must not be able to change authority-controlled complaint status or access other citizens' private information.
+
+## 14. DEVELOPMENT APPROACH
+
+Build this project step by step.
+
+STEP 1: Analyze requirements and create the project architecture.
+
+STEP 2: Build landing page and responsive UI.
+
+STEP 3: Implement authentication.
+
+STEP 4: Implement citizen complaint submission.
+
+STEP 5: Integrate Firebase.
+
+STEP 6: Integrate Gemini AI.
+
+STEP 7: Implement duplicate detection.
+
+STEP 8: Build municipal dashboard.
+
+STEP 9: Implement repair verification.
+
+STEP 10: Implement SLA and RTI draft.
+
+STEP 11: Integrate map.
+
+STEP 12: Testing and deployment preparation.
+
+## 15. IMPORTANT DEVELOPMENT INSTRUCTIONS
+
+- First inspect the existing project folder.
+- Do not delete existing useful files.
+- Create a proper folder structure.
+- Write reusable components.
+- Use clean and readable code.
+- Add comments wherever necessary.
+- Do not use dummy buttons.
+- Every button should perform its intended action.
+- Do not hardcode dashboard statistics.
+- Use Firebase for persistent data.
+- Add loading, success and error states.
+- Handle API failures gracefully.
+- Do not expose API keys.
+- Never claim an integration is complete until it has been tested.
+
+If Firebase or Gemini credentials are missing, build the integration structure and clearly tell me which credentials are needed.
+
+## FINAL GOAL
+
+I want a complete, professional, working MVP of Community Hero that I can demonstrate to my college project guide and during my project presentation.
+
+Start by analyzing the project and proposing the folder structure. Then implement the project in logical phases.
+
+Do not stop after generating the UI. Continue implementing the actual functionality and verify every major feature.

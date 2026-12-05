@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Track Complaint &amp; Civic Map — Community Hero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Syne:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">CH</span>
+        <span>Community Hero</span>
+      </a>
+      <nav id="nav-links" class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="citizen.html">Report Issue</a>
+        <a href="track.html" class="active">Track Complaint</a>
+        <a href="authority.html">Authority Portal</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" title="Toggle Dark Mode">🌙</button>
+        <div id="nav-auth-slot">
+          <a class="btn btn-outline btn-sm" href="auth.html">Login / Sign Up</a>
+        </div>
+        <button id="mobile-menu-btn" class="mobile-toggle" type="button">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding:40px 32px 64px;">
+    <div class="grid-2" style="align-items:start;">
+      <!-- Track by Complaint ID -->
+      <div class="card">
+        <span class="eyebrow" style="margin-bottom:8px;">Public Ledger</span>
+        <h1 style="margin:0 0 8px;font-size:32px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;">Track Civic Complaint</h1>
+        <p style="margin:0 0 16px;font-size:0.9rem;color:var(--text-secondary);">
+          Enter a Complaint ID (e.g. <code class="mono">CH-2026-...</code>) to view its live status timeline and repair evidence.
+        </p>
+
+        <form id="track-form" style="display:flex;gap:8px;margin-bottom:18px;">
+          <input id="track-id-input" class="input mono" type="text" required placeholder="Enter Complaint ID (e.g. CH-2026-DEMO01)" />
+          <button class="btn btn-primary" type="submit">Track</button>
+        </form>
+
+        <div id="track-result">
+          <p style="margin:0;font-size:0.88rem;color:var(--text-muted);">
+            Tip: Click any marker on the map on the right to jump straight to that ticket's timeline.
+          </p>
+        </div>
+      </div>
+
+      <!-- Interactive Citywide & Nearby Map -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <div>
+            <h2 style="margin:0 0 2px;font-size:1.15rem;">Interactive Hyperlocal Map</h2>
+            <p style="margin:0;font-size:0.82rem;color:var(--text-secondary);">Severity markers: Red=Critical, Orange=High, Amber=Medium, Green=Low</p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="near-me-btn" class="btn btn-outline btn-sm" type="button">📍 Nearby Me (3 km)</button>
+            <button id="all-map-btn" class="btn btn-outline btn-sm" type="button">Show All</button>
+          </div>
+        </div>
+        <div id="public-map" class="map-box map-box-lg"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="js/track.js"></script>
+</body>
+</html>

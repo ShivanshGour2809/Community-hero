@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Municipal Authority &amp; Worker Console — Community Hero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Syne:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">CH</span>
+        <span>Community Hero</span>
+      </a>
+      <nav id="nav-links" class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="track.html">Public Map &amp; Tracker</a>
+        <a href="authority.html" class="active">Authority Console</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" title="Toggle Dark Mode">🌙</button>
+        <div id="nav-auth-slot"></div>
+        <button id="mobile-menu-btn" class="mobile-toggle" type="button">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom:56px;">
+    <div id="access-denied" class="card" style="display:none;margin-top:40px;text-align:center;">
+      <h2>Restricted Municipal Portal</h2>
+      <p style="color:var(--text-secondary);">Only authorized Municipal Authority officers or assigned Field Workers can access this console.</p>
+      <a href="auth.html" class="btn btn-primary">Sign In with Authority / Worker Account</a>
+    </div>
+
+    <div id="console-root" style="display:none;">
+      <div class="dash-header">
+        <div>
+          <span class="eyebrow" style="margin-bottom:6px;">Municipal Operations</span>
+          <h1 style="margin:0 0 6px;font-size:40px;font-weight:600;letter-spacing:-0.01em;line-height:1.1;">Authority &amp; Field Console</h1>
+          <p id="auth-welcome" style="margin:0;color:var(--text-secondary);font-size:15px;">Loading...</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button id="seed-demo-btn" class="btn btn-outline btn-sm" type="button">Load Sample Civic Dataset</button>
+          <button id="scan-sla-btn" class="btn btn-primary btn-sm" type="button">Run SLA Overdue Scan</button>
+          <button id="refresh-all-btn" class="btn btn-outline btn-sm" type="button">Refresh</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <section class="stats-grid-5" style="margin-bottom:28px;">
+        <div class="card stat-card">
+          <span class="stat-label">Total Complaints</span>
+          <span class="stat-value" id="kpi-total">0</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">Pending Complaints</span>
+          <span class="stat-value" id="kpi-pending">0</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">High-Priority</span>
+          <span class="stat-value" id="kpi-high" style="color:var(--warning);">0</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">Resolved</span>
+          <span class="stat-value" id="kpi-resolved" style="color:var(--accent);">0</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">Overdue SLAs</span>
+          <span class="stat-value" id="kpi-overdue" style="color:var(--danger);">0</span>
+        </div>
+      </section>
+
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="complaints" type="button">Complaints Table</button>
+        <button class="tab-btn" data-tab="analytics" type="button">Analytics &amp; Map</button>
+        <button class="tab-btn" data-tab="duplicates" type="button">Duplicate Review (<span id="dup-review-count">0</span>)</button>
+        <button class="tab-btn" data-tab="repairs" type="button">Repair Verification (<span id="repair-count">0</span>)</button>
+        <button class="tab-btn" data-tab="sla-rti" type="button">SLA &amp; RTI Escalation</button>
+        <button class="tab-btn" data-tab="whatsapp" type="button">WhatsApp Integration</button>
+      </div>
+
+      <!-- TAB 1: Complaints Management Table -->
+      <section id="tab-complaints" class="tab-panel active">
+        <div class="card" style="margin-bottom:16px;padding:14px 18px;">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <input id="filter-search" class="input" style="max-width:260px;" type="text" placeholder="Search ID or description..." />
+            <select id="filter-status" class="select" style="max-width:170px;">
+              <option value="">All Statuses</option>
+              <option value="Submitted">Submitted</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Assigned">Assigned</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+            <select id="filter-severity" class="select" style="max-width:160px;">
+              <option value="">All Severities</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+              <option value="Critical">Critical</option>
+            </select>
+            <select id="filter-category" class="select" style="max-width:160px;">
+              <option value="">All Categories</option>
+              <option value="Roads">Roads</option>
+              <option value="Garbage">Garbage</option>
+              <option value="Streetlights">Streetlights</option>
+              <option value="Water">Water</option>
+              <option value="Drainage">Drainage</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Complaint ID</th>
+                <th>Image</th>
+                <th>Category</th>
+                <th>Location</th>
+                <th>Severity</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Assigned Worker</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="authority-tbody">
+              <tr><td colspan="9" style="text-align:center;color:var(--text-muted);">Loading complaints...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: Analytics & Map -->
+      <section id="tab-analytics" class="tab-panel">
+        <div class="grid-3" style="margin-bottom:20px;">
+          <div class="card">
+            <h3 style="margin:0 0 12px;font-size:1rem;">Complaints by Status</h3>
+            <canvas id="chart-status" height="220"></canvas>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 12px;font-size:1rem;">Complaints by Category</h3>
+            <canvas id="chart-category" height="220"></canvas>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 12px;font-size:1rem;">Complaints by Severity</h3>
+            <canvas id="chart-severity" height="220"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 12px;font-size:1.05rem;">Citywide Complaint Map</h3>
+          <div id="authority-map" class="map-box map-box-lg"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Duplicate Review Queue -->
+      <section id="tab-duplicates" class="tab-panel">
+        <div class="alert alert-info">
+          <strong>Safe Duplicate Policy:</strong> High-confidence matches auto-link to a Master Ticket while preserving individual citizen reports. Uncertain matches appear below for manual municipal authority review.
+        </div>
+        <div id="duplicate-list" class="grid-2"></div>
+      </section>
+
+      <!-- TAB 4: Repair Verification (Worker Upload + Authority Review) -->
+      <section id="tab-repairs" class="tab-panel">
+        <div class="grid-2" style="align-items:start;">
+          <form id="worker-repair-form" class="card">
+            <h3 style="margin:0 0 8px;font-size:1.1rem;">Upload After-Repair Evidence (Worker / Field Staff)</h3>
+            <p style="margin:0 0 14px;font-size:0.84rem;color:var(--text-secondary);">
+              Gemini Flash compares the original complaint photo with the after-repair photo. AI results are advisory only; final closure requires Authority approval.
+            </p>
+            <div class="form-group">
+              <label for="repair-complaint-id">Select Assigned / Active Complaint</label>
+              <select id="repair-complaint-id" class="select" required></select>
+            </div>
+            <div class="form-group">
+              <label for="repair-after-file">After-Repair Photograph</label>
+              <input id="repair-after-file" class="input" type="file" accept="image/jpeg,image/png,image/webp" required />
+            </div>
+            <div class="form-group">
+              <label for="repair-note">Worker Completion Note</label>
+              <textarea id="repair-note" class="textarea" placeholder="Describe the repair completed..."></textarea>
+            </div>
+            <button id="submit-repair-btn" class="btn btn-primary" type="submit">Upload &amp; Run AI Verification</button>
+          </form>
+
+          <div class="card">
+            <h3 style="margin:0 0 12px;font-size:1.1rem;">Submitted Repair Evidence Queue</h3>
+            <div id="repair-queue-list" style="display:flex;flex-direction:column;gap:14px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: SLA & RTI Escalation -->
+      <section id="tab-sla-rti" class="tab-panel">
+        <div class="alert alert-warning">
+          <strong>Manual RTI Policy:</strong> Community Hero highlights overdue complaints and prepares formal RTI (Right to Information Act, 2005) drafts. Authorized users or citizens must review and submit them manually.
+        </div>
+        <div id="sla-overdue-list" class="card"></div>
+      </section>
+
+      <!-- TAB 6: WhatsApp Business Cloud API Integration Architecture -->
+      <section id="tab-whatsapp" class="tab-panel">
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <h3 style="margin:0;font-size:1.1rem;">WhatsApp Business API Architecture</h3>
+              <span id="wa-status-badge" class="badge badge-under-review">Checking...</span>
+            </div>
+            <p id="wa-disclaimer" style="font-size:0.9rem;color:var(--text-secondary);"></p>
+            <ul id="wa-details" style="font-size:0.86rem;color:var(--text-secondary);padding-left:18px;"></ul>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 8px;font-size:1.1rem;">Webhook Schema Parser Test</h3>
+            <p style="margin:0 0 12px;font-size:0.84rem;color:var(--text-secondary);">
+              Simulates an incoming Meta Cloud API webhook payload (photo media ID, description caption, and GPS location pin) against <code>POST /api/whatsapp/webhook</code>.
+            </p>
+            <button id="test-wa-btn" class="btn btn-outline btn-sm" type="button">Test Sample Webhook Payload</button>
+            <pre id="wa-test-output" class="pre-box" style="margin-top:12px;display:none;"></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Manage / Detail / RTI Modal -->
+  <div id="auth-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="auth-modal-title" style="margin:0;">Manage Complaint</h3>
+        <button id="auth-modal-close" class="icon-btn" type="button">✕</button>
+      </div>
+      <div id="auth-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script type="module" src="js/authority.js"></script>
+</body>
+</html>

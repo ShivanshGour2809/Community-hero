@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login &amp; Sign Up — Community Hero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Syne:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">CH</span>
+        <span>Community Hero</span>
+      </a>
+      <nav id="nav-links" class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="citizen.html">Report Issue</a>
+        <a href="track.html">Track Complaint</a>
+        <a href="authority.html">Authority Portal</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" title="Toggle Dark Mode">🌙</button>
+        <button id="mobile-menu-btn" class="mobile-toggle" type="button">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding:48px 20px;max-width:540px;">
+    <div class="card">
+      <div style="margin-bottom:20px;">
+        <span class="eyebrow" style="margin-bottom:8px;">Citizen &amp; Municipal Access</span>
+        <h1 style="margin:0 0 8px;font-size:32px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;">Welcome to Community Hero</h1>
+        <p style="margin:0;color:var(--text-secondary);font-size:15px;">
+          Sign in as a citizen, municipal authority officer, or field engineer.
+        </p>
+      </div>
+
+      <div class="tab-bar" style="margin-bottom:20px;">
+        <button class="tab-btn active" data-tab="citizen-login" type="button">Citizen Login</button>
+        <button class="tab-btn" data-tab="citizen-signup" type="button">Citizen Sign Up</button>
+        <button class="tab-btn" data-tab="authority-login" type="button">Authority / Worker</button>
+      </div>
+
+      <div id="auth-error" class="alert alert-danger" style="display:none;"></div>
+
+      <!-- Citizen Login -->
+      <form id="citizen-login-form" class="tab-panel active">
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <input class="input" id="login-email" type="email" autocomplete="email" required placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input class="input" id="login-password" type="password" autocomplete="current-password" required placeholder="Enter your password" />
+        </div>
+        <button class="btn btn-primary" type="submit" style="width:100%;">Sign In as Citizen</button>
+      </form>
+
+      <!-- Citizen Registration -->
+      <form id="citizen-signup-form" class="tab-panel">
+        <div class="form-group">
+          <label for="reg-name">Full Name</label>
+          <input class="input" id="reg-name" type="text" autocomplete="name" required minlength="2" placeholder="Shivansh Gour" />
+        </div>
+        <div class="form-group">
+          <label for="reg-email">Email Address</label>
+          <input class="input" id="reg-email" type="email" autocomplete="email" required placeholder="shivansh@college.edu" />
+        </div>
+        <div class="form-group">
+          <label for="reg-mobile">Mobile Number</label>
+          <input class="input" id="reg-mobile" type="tel" autocomplete="tel" required minlength="8" placeholder="9876543210" />
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <input class="input" id="reg-password" type="password" autocomplete="new-password" required minlength="6" placeholder="Minimum 6 characters" />
+        </div>
+        <button class="btn btn-accent" type="submit" style="width:100%;">Create Citizen Account</button>
+      </form>
+
+      <!-- Separate Municipal Authority / Worker Login -->
+      <form id="authority-login-form" class="tab-panel">
+        <div class="alert alert-info" style="font-size:0.83rem;">
+          <strong>Restricted Municipal Portal:</strong> Only authorized municipal officers and assigned field engineers can sign in here.
+        </div>
+        <div class="form-group">
+          <label for="auth-email">Official Email</label>
+          <input class="input" id="auth-email" type="email" autocomplete="email" required placeholder="authority@communityhero.gov.in" />
+        </div>
+        <div class="form-group">
+          <label for="auth-password">Password</label>
+          <input class="input" id="auth-password" type="password" autocomplete="current-password" required placeholder="Enter official password" />
+        </div>
+        <button class="btn btn-primary" type="submit" style="width:100%;">Sign In to Municipal Console</button>
+
+        <div style="margin-top:18px;padding:12px;border-radius:8px;background:var(--surface-subtle);border:1px solid var(--border);font-size:0.8rem;">
+          <div style="font-weight:700;margin-bottom:6px;">College Demo / Viva Quick-Fill Accounts:</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="fill-authority-btn">Fill Authority Officer</button>
+            <button type="button" class="btn btn-outline btn-sm" id="fill-worker-btn">Fill Field Worker 1</button>
+          </div>
+          <div style="margin-top:6px;color:var(--text-muted);">
+            Authority: <code>authority@communityhero.gov.in</code> / <code>Authority@123</code><br />
+            Worker: <code>worker1@communityhero.gov.in</code> / <code>Worker@123</code>
+          </div>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script type="module" src="js/auth.js"></script>
+</body>
+</html>

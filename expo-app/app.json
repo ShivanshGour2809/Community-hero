@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "Community Hero",
+    "slug": "community-hero",
+    "scheme": "communityhero",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F8FAFC"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.communityhero.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Community Hero uses your location when pinning civic issues on the neighborhood map.",
+        "NSCameraUsageDescription": "Community Hero uses your camera to capture civic hazard and repair verification photos.",
+        "NSPhotoLibraryUsageDescription": "Community Hero accesses your photo library when attaching issue photographs."
+      }
+    },
+    "android": {
+      "package": "com.communityhero.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F172A",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      },
+      "predictiveBackGestureEnabled": true,
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/favicon.png",
+      "name": "Community Hero — Civic Issue & Repair Tracking",
+      "shortName": "Community Hero"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Community Hero to read your GPS coordinates when reporting a civic issue."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Community Hero to select civic issue photos from your library.",
+          "cameraPermission": "Allow Community Hero to take photos of civic issues and repairs."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

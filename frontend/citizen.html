@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Citizen Dashboard — Community Hero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Syne:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">CH</span>
+        <span>Community Hero</span>
+      </a>
+      <nav id="nav-links" class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="citizen.html" class="active">Citizen Dashboard</a>
+        <a href="track.html">Track &amp; Public Map</a>
+        <a href="authority.html">Authority Portal</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" title="Toggle Dark Mode">🌙</button>
+        <div id="nav-auth-slot"></div>
+        <button id="mobile-menu-btn" class="mobile-toggle" type="button">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom:48px;">
+    <div class="dash-header">
+      <div>
+        <span class="eyebrow" style="margin-bottom:6px;">Citizen Portal</span>
+        <h1 style="margin:0 0 6px;font-size:40px;font-weight:600;letter-spacing:-0.01em;line-height:1.1;">Citizen Civic Portal</h1>
+        <p id="citizen-welcome" style="margin:0;color:var(--text-secondary);font-size:15px;">Loading profile...</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <span id="unread-pill" class="badge badge-assigned">0 Unread Alerts</span>
+      </div>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="report" type="button">+ Report a Problem</button>
+      <button class="tab-btn" data-tab="my-complaints" type="button">My Complaints (<span id="my-count">0</span>)</button>
+      <button class="tab-btn" data-tab="notifications" type="button">Notifications (<span id="notif-count">0</span>)</button>
+      <button class="tab-btn" data-tab="nearby-map" type="button">Nearby Issues Map</button>
+    </div>
+
+    <!-- TAB 1: Report a Problem -->
+    <section id="tab-report" class="tab-panel active">
+      <div class="grid-2" style="align-items:start;">
+        <form id="complaint-form" class="card">
+          <h2 style="margin:0 0 16px;font-size:1.2rem;">Submit a Civic Complaint</h2>
+
+          <div class="form-group">
+            <label for="comp-photo">1. Upload Photograph (Required, JPEG/PNG/WebP &le; 5MB)</label>
+            <input class="input" id="comp-photo" type="file" accept="image/jpeg,image/png,image/webp" required />
+            <div id="photo-preview-wrap" style="display:none;margin-top:8px;">
+              <img id="photo-preview" alt="Complaint preview" style="max-height:190px;border-radius:10px;border:1px solid var(--border);" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="comp-desc">2. Problem Description (Min 10 characters)</label>
+            <textarea class="textarea" id="comp-desc" required minlength="10" placeholder="Describe the issue clearly (e.g., Large pothole near Sector 14 bus stop causing traffic hazard)..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="comp-category">3. Category (Optional — AI will suggest if left blank)</label>
+            <select class="select" id="comp-category">
+              <option value="">Auto-Suggest via Gemini AI</option>
+              <option value="Roads">Roads</option>
+              <option value="Garbage">Garbage</option>
+              <option value="Streetlights">Streetlights</option>
+              <option value="Water">Water</option>
+              <option value="Drainage">Drainage</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>4. Location (GPS or Manual Map Selection)</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button type="button" id="gps-btn" class="btn btn-outline btn-sm">📍 Get Current GPS Location</button>
+              <span id="gps-status" style="font-size:0.82rem;color:var(--text-muted);align-self:center;">Click map on the right or use GPS</span>
+            </div>
+            <div class="grid-2" style="gap:10px;">
+              <input class="input mono" id="comp-lat" type="number" step="any" required value="28.6139" placeholder="Latitude" aria-label="Latitude" />
+              <input class="input mono" id="comp-lng" type="number" step="any" required value="77.2090" placeholder="Longitude" aria-label="Longitude" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="comp-address">Landmark / Street Address</label>
+            <input class="input" id="comp-address" type="text" placeholder="e.g. Near Sector 14 Main Market Gate" />
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" id="ai-preview-btn" class="btn btn-outline">✨ Preview AI Analysis</button>
+            <button type="submit" id="submit-comp-btn" class="btn btn-primary" style="flex:1;">Submit Complaint</button>
+          </div>
+        </form>
+
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card">
+            <h3 style="margin:0 0 8px;font-size:1.05rem;">Select Location Manually on Map</h3>
+            <p style="margin:0 0 12px;font-size:0.84rem;color:var(--text-secondary);">
+              If GPS is unavailable, click anywhere on the map or drag the blue pin to set exact coordinates.
+            </p>
+            <div id="picker-map" class="map-box"></div>
+          </div>
+
+          <div id="ai-preview-card" class="card" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h3 style="margin:0;font-size:1.05rem;">Gemini AI Triage Suggestion</h3>
+              <span id="ai-source-badge" class="badge badge-assigned">AI</span>
+            </div>
+            <div id="ai-preview-body" style="font-size:0.88rem;"></div>
+            <p style="margin:10px 0 0;font-size:0.78rem;color:var(--text-muted);">
+              Note: AI output is an advisory suggestion only, not a final municipal decision.
+            </p>
+          </div>
+
+          <div id="submission-result-card" class="card" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: My Complaints -->
+    <section id="tab-my-complaints" class="tab-panel">
+      <div class="card" style="padding:0;">
+        <div class="table-wrap" style="border:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Complaint ID</th>
+                <th>Photo</th>
+                <th>Category &amp; Issue</th>
+                <th>Date</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="my-complaints-tbody">
+              <tr><td colspan="7" style="text-align:center;color:var(--text-muted);">Loading your complaints...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Notifications -->
+    <section id="tab-notifications" class="tab-panel">
+      <div id="notifications-list" class="card">
+        <p style="margin:0;color:var(--text-muted);">Loading notifications...</p>
+      </div>
+    </section>
+
+    <!-- TAB 4: Nearby Issues Map -->
+    <section id="tab-nearby-map" class="tab-panel">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+          <div>
+            <h2 style="margin:0 0 4px;font-size:1.15rem;">Nearby Civic Complaints</h2>
+            <p style="margin:0;font-size:0.85rem;color:var(--text-secondary);">Click any marker to inspect status &amp; severity. Red=Critical, Orange=High, Amber=Medium, Green=Low.</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <select id="nearby-radius" class="select" style="width:auto;" aria-label="Nearby complaints search radius">
+              <option value="1000">Within 1 km</option>
+              <option value="3000">Within 3 km</option>
+              <option value="5000" selected>Within 5 km</option>
+              <option value="50000">Citywide (50 km)</option>
+            </select>
+            <button id="refresh-nearby-btn" class="btn btn-outline btn-sm" type="button">Refresh Map</button>
+          </div>
+        </div>
+        <div id="nearby-map-canvas" class="map-box map-box-lg"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Complaint Timeline & RTI Modal -->
+  <div id="detail-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title" style="margin:0;">Complaint Details</h3>
+        <button id="modal-close" class="icon-btn" type="button">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="js/citizen.js"></script>
+</body>
+</html>
