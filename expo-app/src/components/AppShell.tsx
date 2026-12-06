@@ -48,7 +48,7 @@ export function AppShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isWeb = Platform.OS === 'web';
-  const isDesktop = effectiveWidth >= 960;
+  const isDesktop = effectiveWidth >= (user ? 1280 : 1080);
   const isCompactPhone = effectiveWidth < 460;
 
   const dashboardHref: Href =
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
   },
   navInner: {
     width: '100%',
-    maxWidth: 1200,
+    maxWidth: 1320,
     minHeight: 64,
     alignSelf: 'center',
     flexDirection: 'row',
@@ -353,13 +353,11 @@ const styles = StyleSheet.create({
   },
   navLinksRow: {
     flexDirection: 'row',
-    flexShrink: 1,
     alignItems: 'center',
-    gap: 8,
-    flexWrap: 'wrap',
+    gap: spacing.xs,
   },
   navLinkItem: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     paddingVertical: 10,
   },
   navRight: {
