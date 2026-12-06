@@ -102,7 +102,7 @@ export function AppShell({
       ]}
     >
       <View style={styles.navInner}>
-        <Pressable onPress={() => navigate('/')} accessibilityRole="link" style={{ flexShrink: 1 }}>
+        <Pressable onPress={() => navigate('/')} accessibilityRole="link" style={{ flexShrink: isDesktop ? 0 : 1 }}>
           <BrandLogo size={isCompactPhone ? 28 : 32} />
         </Pressable>
 
@@ -353,6 +353,7 @@ const styles = StyleSheet.create({
   },
   navLinksRow: {
     flexDirection: 'row',
+    flexShrink: 1,
     alignItems: 'center',
     gap: 8,
     flexWrap: 'wrap',
